@@ -1,123 +1,52 @@
-# vnrobo-agent
+# VnRobo Agent
 
-[![PyPI version](https://badge.fury.io/py/vnrobo-agent.svg)](https://pypi.org/project/vnrobo-agent/)
-[![Python](https://img.shields.io/pypi/pyversions/vnrobo-agent.svg)](https://pypi.org/project/vnrobo-agent/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://github.com/VnRobo/vnrobo-agent/actions/workflows/test.yml/badge.svg)](https://github.com/VnRobo/vnrobo-agent/actions)
+Send robot status, battery and location to [VnRobo Fleet Monitor](https://app.vnrobo.com). Requires Python 3.8 or later.
 
-Lightweight Python agent that sends robot telemetry to **[VnRobo Fleet Monitor](https://app.vnrobo.com)** — the open fleet monitoring dashboard for robotics teams.
+## Send your first heartbeat
+
+1. Sign in to Fleet Monitor, choose a workspace and add a robot. Record the numeric ID from the robot detail URL.
+2. Create a token in the robot's **Device access** panel. Ask a workspace administrator if you need permission.
+3. On your robot, install the SDK and enter the token. Replace `42` with your robot's ID.
+
+```bash
+python3 -m pip install 'vnrobo-agent>=0.2.0,<0.3'
+export VNROBO_ROBOT_ID=42
+read -rsp 'Device token: ' VNROBO_DEVICE_TOKEN
+printf '\n'
+export VNROBO_DEVICE_TOKEN
+vnrobo-agent ping
+```
+
+Open the robot detail page and check **Last Heartbeat**. To send periodic heartbeats, run `vnrobo-agent start --interval 60` and stop with Ctrl+C. Store the token in your device's secret configuration for unattended use. If you rotate it, update that configuration and restart the agent.
+
+## Python
 
 ```python
 from vnrobo_agent import VnRoboAgent
 
-agent = VnRoboAgent(api_key="your-key", robot_id="robot-01")
-agent.start()  # sends heartbeat every 60s in background
-```
-
-## Install
-
-```bash
-pip install vnrobo-agent
-```
-
-Requires Python 3.8+. No dependencies beyond `requests`.
-
-## Quick Start
-
-```python
-from vnrobo_agent import VnRoboAgent
-
-agent = VnRoboAgent(
-    api_key="your-key",   # or set VNROBO_API_KEY env var
-    robot_id="robot-01",  # or set VNROBO_ROBOT_ID env var
-    interval=30,          # heartbeat every 30s (default: 60)
+agent = VnRoboAgent()  # VNROBO_ROBOT_ID and VNROBO_DEVICE_TOKEN
+accepted = agent.send_heartbeat(
+    status="online",
+    battery=73,
+    location={"lat": 21.0285, "lng": 105.8542},
+    payload={"task": "picking"},
 )
-agent.start()
-
-# ... your robot code runs here ...
-
-agent.stop()
+if not accepted:
+    raise RuntimeError("Fleet Monitor did not confirm the heartbeat.")
 ```
 
-Get your free API key at **[app.vnrobo.com](https://app.vnrobo.com)** — free for up to 3 robots.
+Accepted statuses are `online`, `offline` and `error`. Battery is a percentage from 0 to 100, sent as a whole number. Additional JSON-serializable data goes in `payload`. Call `agent.start()` and `agent.stop()` to send periodic status-only heartbeats from an existing program.
 
-## Send Rich Telemetry
+For ROS 2, see [the example node](examples/ros2_heartbeat.py). With `rclpy` and `sensor_msgs` available, run it with the same environment variables. The node reads the `/battery` topic and sends one heartbeat per minute.
 
-```python
-agent.send_heartbeat(
-    status="busy",                               # online | idle | busy | error | offline
-    battery=72.5,                                # battery % 0-100
-    location={"lat": 21.0285, "lng": 105.8542}, # GPS or indoor coords
-    metadata={"task": "picking", "payload_kg": 3.2},
-)
-```
+## Migrating from 0.1
 
-## ROS 2 Integration
+- Replace `api_key`, `--api-key` and `VNROBO_API_KEY` with a per-robot token. Python accepts `device_token` or `VNROBO_DEVICE_TOKEN`. The CLI reads `VNROBO_DEVICE_TOKEN`.
+- Replace a robot name or serial number with its numeric dashboard ID. The SDK posts to `/api/robots/{id}/heartbeat`. For a self-hosted service, pass its origin as `base_url` in Python or `--base-url` in the CLI.
+- Replace the `metadata` argument with `payload` and map custom statuses to the three accepted values.
 
-```bash
-# Zero-config ROS 2 monitoring (no code required):
-# See github.com/VnRobo/ros2-fleet-bridge
-
-# Or use the included example node:
-ros2 run your_package vnrobo_heartbeat \
-    --ros-args -p api_key:=YOUR_KEY -p robot_id:=my_robot
-```
-
-Full example: [`examples/ros2_heartbeat.py`](examples/ros2_heartbeat.py)
-
-## Isaac Lab / RL Training
-
-Track training robots in real-time on the dashboard:
-
-```python
-agent = VnRoboAgent(api_key=os.environ["VNROBO_KEY"], robot_id="go2-train-01")
-
-# In your training loop:
-agent.send_heartbeat(
-    status="training",
-    metadata={"episode": ep, "reward": float(mean_reward), "step": total_steps},
-)
-```
-
-## CLI
-
-```bash
-# Test connectivity
-vnrobo-agent ping --api-key YOUR_KEY --robot-id robot-01
-
-# Run as daemon
-vnrobo-agent start --api-key YOUR_KEY --robot-id robot-01 --interval 30
-
-# Or via environment variables
-export VNROBO_API_KEY=your-key
-export VNROBO_ROBOT_ID=robot-01
-vnrobo-agent start
-```
-
-## Compatibility
-
-| Platform | Support |
-|---|---|
-| ROS 2 (Humble / Iron / Jazzy) | ✅ |
-| Isaac Lab / Isaac Sim | ✅ |
-| Unitree SDK (Go2, G1, H1) | ✅ |
-| MuJoCo / Gymnasium | ✅ |
-| Bare Python / embedded | ✅ |
-
-## Contributing
-
-```bash
-git clone https://github.com/VnRobo/vnrobo-agent
-cd vnrobo-agent
-pip install -e .
-```
-
-Issues and PRs welcome.
+See the [developer documentation](https://vnrobo.com/en/docs) for the REST API and additional examples.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
----
-
-**Monitor your robots for free → [app.vnrobo.com](https://app.vnrobo.com)**
+[MIT](LICENSE)
