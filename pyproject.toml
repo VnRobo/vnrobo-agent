@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vnrobo-agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lightweight heartbeat agent for VnRobo Fleet Monitor"
 readme = "README.md"
-license = "MIT"
+license = {file = "LICENSE"}
 requires-python = ">=3.8"
 authors = [
     { name = "VnRobo", email = "hello@vnrobo.com" },
@@ -35,3 +35,9 @@ vnrobo-agent = "vnrobo_agent.cli:main"
 Homepage = "https://vnrobo.com"
 Repository = "https://github.com/VnRobo/vnrobo-agent"
 Documentation = "https://vnrobo.com/docs"
+
+[tool.ruff]
+target-version = "py38"
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true
