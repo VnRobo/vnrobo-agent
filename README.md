@@ -55,6 +55,7 @@ Run the entire block below in the directory with your virtual environment. At th
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required.' >&2; exit 1; }
   VNROBO_DEVICE_TOKEN="$VNROBO_DEVICE_TOKEN" "$agent" ping --robot-id="$robot_id" || exit 1
+  printf 'Open robot · https://app.vnrobo.com/en/dashboard/robots/%s\n' "$robot_id" >&2
   [[ -t 0 && -t 2 ]] || exit 0
   IFS= read -r -t 30 -p 'Within 30s: Enter to stop, sample to write simulated 75% battery to Fleet, start to report every minute: ' choice || { printf '\n' >&2; exit 0; }
   if [[ $choice == sample ]]; then
@@ -75,7 +76,7 @@ print("Fleet confirmed simulated battery 75% for robot", agent.robot_id)
 )
 ```
 
-For robot 42, expect `Heartbeat confirmed for robot 42.` On the setup page, select **Check heartbeat**. On the detail page, reload and check the latest heartbeat time. The token entered above leaves scope when the subshell exits.
+For robot 42, expect `Heartbeat confirmed for robot 42.` Open the link printed after confirmation to check the latest heartbeat time for that robot. If you are still on the setup page, select **Check heartbeat**. The token entered above leaves scope when the subshell exits.
 
 | Result | What to check |
 | --- | --- |
@@ -88,7 +89,7 @@ For robot 42, expect `Heartbeat confirmed for robot 42.` On the setup page, sele
 
 After a successful ping, the terminal waits up to 30 seconds for your choice. Pressing Enter, waiting or running with piped input ends the test after one heartbeat.
 
-**See a battery reading in Fleet.** Only on a dedicated test robot, type `sample` and press Enter to send another heartbeat with a simulated 75% battery level and exit. Open the [robot list](https://app.vnrobo.com/en/dashboard/robots), select the robot and reload its detail page. Expect 75% unless a newer reading arrived. The next heartbeat without a battery reading clears the current level.
+**See a battery reading in Fleet.** Only on a dedicated test robot, type `sample` and press Enter to send another heartbeat with a simulated 75% battery level and exit. Follow the terminal link or find the robot in the [robot list](https://app.vnrobo.com/en/dashboard/robots). Reload the detail page if it was already open. Expect 75% unless a newer reading arrived. The next heartbeat without a battery reading clears the current level.
 
 To keep the same test robot online, type `start` and press Enter at that prompt. Leave the terminal open. The next heartbeat goes out after 60 seconds, then once a minute. Reload the robot details to check that the timestamp advances. Stop with Ctrl+C. Use one sender per robot. For ROS 2, [try the Humble kit and connect a test robot](TRIAL.md#ros-2-humble).
 
