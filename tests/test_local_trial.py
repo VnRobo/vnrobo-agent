@@ -13,10 +13,14 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "local_trial.py"
 class TrialTests(unittest.TestCase):
     def test_installed_agent_delivers_both_readings_without_credentials(self):
         output = io.StringIO()
-        with patch.dict("os.environ", {"VNROBO_DEVICE_TOKEN": "unused", "VNROBO_ROBOT_ID": "99",
-                                       "VNROBO_ORG_ID": "unused", "HTTP_PROXY": "http://127.0.0.1:1"}):
-            with redirect_stdout(output), self.assertRaises(SystemExit) as result:
-                runpy.run_path(str(EXAMPLE), run_name="__main__")
+        env = {
+            "VNROBO_DEVICE_TOKEN": "unused",
+            "VNROBO_ROBOT_ID": "99",
+            "VNROBO_ORG_ID": "unused",
+            "HTTP_PROXY": "http://127.0.0.1:1",
+        }
+        with patch.dict("os.environ", env), redirect_stdout(output), self.assertRaises(SystemExit) as result:
+            runpy.run_path(str(EXAMPLE), run_name="__main__")
         self.assertEqual(result.exception.code, 0)
         self.assertEqual(output.getvalue().splitlines(), [
             "Local robot 42 | reading 1 | battery 75% | confirmed",
