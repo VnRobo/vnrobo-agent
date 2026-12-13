@@ -35,7 +35,7 @@ Local check passed. No Fleet record was created.
 
 The receiver checks both samples. This verifies the installed agent locally. To check your workspace and credentials, follow [Confirm one heartbeat](README.md#2-confirm-one-heartbeat).
 
-Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và token của bạn, hãy [thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot) rồi [gửi một heartbeat](README.md#2-confirm-one-heartbeat).
+Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và token của bạn, giữ nguyên thư mục vừa dùng và làm theo [hướng dẫn gửi heartbeat đầu tiên](BAT-DAU.md).
 
 ## ROS 2 Humble
 
