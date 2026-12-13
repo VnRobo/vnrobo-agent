@@ -1,84 +1,101 @@
-"""ROS2 node that sends heartbeats to VnRobo Fleet Monitor.
+"""Send Fleet heartbeats from ROS 2. Set VNROBO_ROBOT_ID and VNROBO_DEVICE_TOKEN.
 
-Run:
-    ros2 run your_package vnrobo_heartbeat
-
-Or standalone:
-    python3 ros2_heartbeat.py
+Run python3 examples/ros2_heartbeat.py in a sourced ROS 2 shell.
+To share geographic coordinates, explicitly pass --ros-args -p fix_topic:=/fix.
 """
 
 import rclpy
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
-from sensor_msgs.msg import BatteryState
-from geometry_msgs.msg import PoseStamped
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import BatteryState, NavSatFix, NavSatStatus
 
-from vnrobo_agent import VnRoboAgent
+from vnrobo_agent import VnRoboAgent, __version__
 
 
 class VnRoboHeartbeatNode(Node):
     def __init__(self):
         super().__init__("vnrobo_heartbeat")
-
-        # Declare ROS2 parameters
-        self.declare_parameter("api_key", "")
-        self.declare_parameter("robot_id", "")
+        # ROS parses robot_id:=42 as an integer. Also accept quoted IDs and
+        # the empty default that delegates to the Agent's environment lookup.
+        self.declare_parameter("robot_id", "", ParameterDescriptor(dynamic_typing=True))
         self.declare_parameter("interval", 30)
+        self.declare_parameter("fix_topic", "")
 
-        api_key = self.get_parameter("api_key").get_parameter_value().string_value
-        robot_id = self.get_parameter("robot_id").get_parameter_value().string_value
-        interval = self.get_parameter("interval").get_parameter_value().integer_value
-
+        robot_id = self.get_parameter("robot_id").value
+        if type(robot_id) not in (int, str):
+            raise ValueError("robot_id must be a positive integer or numeric string")
+        interval = self.get_parameter("interval").value
         self.agent = VnRoboAgent(
-            api_key=api_key,
-            robot_id=robot_id,
+            robot_id=None if robot_id == "" else str(robot_id),
             interval=interval,
         )
-        self.agent.start()
-        self.get_logger().info(f"VnRobo heartbeat started for {robot_id}")
-
-        # Subscribe to battery and pose topics
+        self.confirmed = False
         self.battery_pct = None
-        self.location = None
+        self.fix = None
+        self.max_age_ns = interval * 1_000_000_000
+        self.create_subscription(BatteryState, "/battery", self._on_battery, qos_profile_sensor_data)
+        fix_topic = self.get_parameter("fix_topic").value.strip()
+        if fix_topic:
+            self.create_subscription(NavSatFix, fix_topic, self._on_fix, qos_profile_sensor_data)
 
-        self.create_subscription(BatteryState, "/battery", self._on_battery, 10)
-        self.create_subscription(PoseStamped, "/robot_pose", self._on_pose, 10)
-
-        # Periodic heartbeat with latest sensor data
+        # Start the timer after the initial HTTP call. Never start a second sender.
+        self._send_heartbeat()
         self.create_timer(float(interval), self._send_heartbeat)
 
-    def _on_battery(self, msg: BatteryState):
-        self.battery_pct = msg.percentage * 100.0
+    def _on_battery(self, msg):
+        self.battery_pct = msg.percentage * 100.0 if 0 <= msg.percentage <= 1 else None
 
-    def _on_pose(self, msg: PoseStamped):
-        self.location = {
-            "lat": msg.pose.position.x,  # Replace with actual GPS conversion
-            "lng": msg.pose.position.y,
-        }
+    def _on_fix(self, msg):
+        # A map-frame PoseStamped is not a WGS 84 fix. Invalid fixes also
+        # invalidate any earlier sample waiting to be sent.
+        self.fix = None
+        if (msg.status.status >= NavSatStatus.STATUS_FIX
+                and -90 <= msg.latitude <= 90 and -180 <= msg.longitude <= 180):
+            self.fix = msg
 
     def _send_heartbeat(self):
-        self.agent.send_heartbeat(
+        location = None
+        if self.fix is not None:
+            stamp = self.fix.header.stamp
+            measured = stamp.sec * 1_000_000_000 + stamp.nanosec
+            age = self.get_clock().now().nanoseconds - measured
+            if measured > 0 and 0 <= age <= self.max_age_ns:
+                location = {"lat": self.fix.latitude, "lng": self.fix.longitude}
+            self.fix = None
+        accepted = self.agent.send_heartbeat(
             status="online",
             battery=self.battery_pct,
-            location=self.location,
-            metadata={"framework": "ros2"},
+            location=location,
+            payload={"framework": "ros2"},
         )
+        if not accepted:
+            self.get_logger().warning("Heartbeat unconfirmed. Check Fleet and the Agent logs.")
+        elif not self.confirmed:
+            self.confirmed = True
+            self.get_logger().info(f"Fleet confirmed the first heartbeat for robot {self.agent.robot_id}")
 
     def destroy_node(self):
         self.agent.stop()
-        self.get_logger().info("VnRobo heartbeat stopped.")
         super().destroy_node()
 
 
 def main(args=None):
+    if __version__ == "0.1.0":
+        raise SystemExit("Legacy agent loaded. Install the README wheel and run outside the checkout.")
     rclpy.init(args=args)
-    node = VnRoboHeartbeatNode()
+    node = None
     try:
+        node = VnRoboHeartbeatNode()
         rclpy.spin(node)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
     except KeyboardInterrupt:
         pass
     finally:
-        node.destroy_node()
-        rclpy.shutdown()
+        if node is not None:
+            node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":
