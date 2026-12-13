@@ -33,7 +33,7 @@ Local robot 42 | reading 2 | battery 74% | confirmed
 Local check passed. No Fleet record was created.
 ```
 
-The receiver checks both samples. This verifies the installed agent locally. To check your workspace and credentials, follow [Confirm one heartbeat](README.md#2-confirm-one-heartbeat).
+The receiver checks both samples. This verifies the installed agent locally. Keep this directory and virtual environment. To send your first reading to a test robot, go straight to [Confirm one heartbeat](README.md#2-confirm-one-heartbeat).
 
 Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và token của bạn, giữ nguyên thư mục vừa dùng và làm theo [hướng dẫn gửi heartbeat đầu tiên](BAT-DAU.md).
 
