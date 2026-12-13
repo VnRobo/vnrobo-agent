@@ -150,7 +150,7 @@ class VnRoboAgent:
             return self._send_with_retry(body)
 
     def _send_with_retry(self, body: Dict[str, Any]) -> bool:
-        """Retry transient errors without following redirects."""
+        """Retry only a connection timeout, before sending the reading."""
         for attempt in range(self._max_retries):
             try:
                 response = self._session.post(
@@ -159,8 +159,11 @@ class VnRoboAgent:
                     timeout=10,
                     allow_redirects=False,
                 )
+            except requests.ConnectTimeout:
+                logger.warning("Heartbeat connection timed out (attempt %d).", attempt + 1)
             except requests.RequestException:
-                logger.warning("Heartbeat request failed (attempt %d).", attempt + 1)
+                logger.warning("Heartbeat not confirmed. Check Fleet before sending again.")
+                return False
             else:
                 if response.status_code == 200:
                     try:
@@ -172,9 +175,8 @@ class VnRoboAgent:
                     logger.warning("Heartbeat response did not confirm acceptance.")
                     return False
 
-                logger.warning("Heartbeat rejected (HTTP %d).", response.status_code)
-                if not 500 <= response.status_code < 600:
-                    return False
+                logger.warning("Heartbeat not confirmed (HTTP %d).", response.status_code)
+                return False
 
             if attempt < self._max_retries - 1:
                 time.sleep(self._base_backoff ** (attempt + 1))

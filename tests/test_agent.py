@@ -6,6 +6,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
+import requests
+
 from vnrobo_agent import VnRoboAgent
 from vnrobo_agent.cli import main
 
@@ -19,6 +21,9 @@ class HeartbeatHandler(BaseHTTPRequestHandler):
         )
         self.server.seen.append((self.path, dict(self.headers), body))
         status, reply = self.server.responses.pop(0)
+        if status is None:
+            self.close_connection = True
+            return
         self.send_response(status)
         if status in (301, 307):
             self.send_header("Location", "/unexpected")
@@ -84,12 +89,22 @@ class HeartbeatContract(unittest.TestCase):
                     self.assertEqual(1, len(self.server.seen))
         self.assertTrue(all(TOKEN not in line for line in logs.output))
 
-    def test_retries_server_errors_and_accepts_a_confirmed_heartbeat(self):
-        self.server.responses = [(503, b''), (200, b'{"success":true}')]
-        with patch("vnrobo_agent.agent.time.sleep") as sleep:
-            self.assertTrue(self.agent().send_heartbeat())
-        sleep.assert_called_once_with(2)
-        self.assertEqual(2, len(self.server.seen))
+    def test_never_replays_a_reading_after_an_unconfirmed_write(self):
+        for status in (503, None):
+            with self.subTest(status=status), patch("vnrobo_agent.agent.time.sleep") as sleep:
+                self.server.seen.clear()
+                self.server.responses = [(status, b""), (200, b'{"success":true}')]
+                self.assertFalse(self.agent().send_heartbeat())
+                self.assertEqual(1, len(self.server.seen))
+                sleep.assert_not_called()
+
+    def test_connection_timeouts_are_bounded(self):
+        agent = self.agent()
+        with patch.object(agent._session, "post", side_effect=requests.ConnectTimeout) as post, \
+                patch("vnrobo_agent.agent.time.sleep") as sleep:
+            self.assertFalse(agent.send_heartbeat())
+            self.assertEqual(3, post.call_count)
+            self.assertEqual([(2,), (4,)], [c.args for c in sleep.call_args_list])
 
     def test_numeric_id_status_battery_and_token_are_validated(self):
         for value in (0, -1, True, 1.0, "003", " 3", "3/heartbeat", "٤", 2147483648):
