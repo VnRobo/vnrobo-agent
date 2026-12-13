@@ -1,4 +1,10 @@
-# Try Fleet locally · Thử Fleet trên máy
+# Try Fleet · Thử Fleet
+
+**In your browser** · [Run the Python trial in Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) using a CPU runtime. Google may require sign-in. No Fleet account needed. Never enter a Device Token in Colab.
+
+**Trên trình duyệt** · [Chạy bài Python trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU. Google có thể yêu cầu đăng nhập. Không cần tài khoản Fleet. Không nhập Device Token vào Colab.
+
+## On Linux · Trên máy Linux
 
 **Choose one exercise.** Both run a local HTTP receiver with simulated data. Downloads need internet access. No account, robot or Device Token is required. Use Bash in a new empty directory for each exercise. Stop if a SHA-256 check fails.
 
