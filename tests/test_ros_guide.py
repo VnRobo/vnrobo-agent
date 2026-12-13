@@ -53,7 +53,7 @@ touch called
                     called = kit / "called"
                     called.unlink(missing_ok=True)
                     result = subprocess.run(
-                        ["bash", "-x", "-c", connect], cwd=tmp, text=True, timeout=5,
+                        ["bash", "-x", "-c", connect], cwd=tmp, text=True, timeout=5, check=False,
                         env={"PATH": os.defpath, "VNROBO_ORG_ID": "old", "VNROBO_DEVICE_TOKEN": "old"},
                         input=f"{robot}\n{token}\n", capture_output=True,
                     )
