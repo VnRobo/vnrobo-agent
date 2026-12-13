@@ -15,7 +15,7 @@ class GuideTests(unittest.TestCase):
     def test_first_heartbeat(self):
         for filename in ("README.md", "BAT-DAU.md"):
             text = (ROOT / filename).read_text(encoding="utf-8")
-            _, ping = re.findall(r"^```bash\n([\s\S]*?)^```", text, re.M)
+            _, ping = re.findall(r"^```bash\n([\s\S]*?)^```", text, re.MULTILINE)
             with tempfile.TemporaryDirectory() as tmp:
                 cli = Path(tmp) / ".venv-vnrobo/bin/vnrobo-agent"
                 cli.parent.mkdir(parents=True)
@@ -38,9 +38,15 @@ exit "$RESULT"
                     with self.subTest(guide=filename, version=version, robot=robot, expected=expected):
                         called.unlink(missing_ok=True)
                         proc = subprocess.run(
-                            ["bash", "-c", ping], cwd=tmp, timeout=5,
-                            env=dict(PATH=os.defpath, VERSION=version, RESULT=str(result),
-                                     VNROBO_ORG_ID="stale", VNROBO_ROBOT_ID="27", VNROBO_DEVICE_TOKEN="old"),
+                            ["bash", "-c", ping], cwd=tmp, timeout=5, check=False,
+                            env={
+                                "PATH": os.defpath,
+                                "VERSION": version,
+                                "RESULT": str(result),
+                                "VNROBO_ORG_ID": "stale",
+                                "VNROBO_ROBOT_ID": "27",
+                                "VNROBO_DEVICE_TOKEN": "old",
+                            },
                             input=f"{robot}\n{token}\n", text=True, capture_output=True,
                         )
                         self.assertEqual(proc.returncode, expected)
