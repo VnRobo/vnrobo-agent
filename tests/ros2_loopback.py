@@ -2,17 +2,18 @@
 
 import json
 import os
-from pathlib import Path
 import runpy
 import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 import rclpy
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import BatteryState, NavSatFix
+
 from vnrobo_agent import VnRoboAgent
 
 
@@ -48,7 +49,7 @@ class RosLoopback(unittest.TestCase):
         rclpy.init(args=["--ros-args", *args])
         self.addCleanup(rclpy.try_shutdown)
         real_init = VnRoboAgent.__init__
-        url = "http://127.0.0.1:%d" % self.server.server_port
+        url = f"http://127.0.0.1:{self.server.server_port}"
 
         def local_init(agent, **kwargs):
             real_init(agent, base_url=url, **kwargs)
