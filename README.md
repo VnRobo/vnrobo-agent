@@ -4,6 +4,8 @@
 
 [Set up a robot](https://app.vnrobo.com/en/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)
 
+**No Linux machine?** [Try two heartbeats in Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) · [Thử trên trình duyệt](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb). Use a CPU runtime and simulated data. Keep real tokens out of notebooks. To connect later, start at step 1 on your own Linux machine.
+
 **[Try Fleet locally without an account or a robot](TRIAL.md)** · [Thử Fleet trên máy với Python hoặc ROS 2](TRIAL.md)
 
 ## 1. Install and check the version
