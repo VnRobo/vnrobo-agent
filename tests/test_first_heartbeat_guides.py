@@ -97,6 +97,9 @@ echo "wait $*"
                 repeat = ping + ["wait 60", "start --robot-id=42 --interval=60"]
                 for terminal, choice, result, expected in [
                     (True, "start", 0, repeat),
+                    (False, "sample", 0, ping),
+                    (True, "sample", 1, ping),
+                    (True, "Sample", 0, ping),
                     (True, "", 0, ping),
                     (True, "yes", 0, ping),
                     (False, "start", 0, ping),
@@ -120,3 +123,57 @@ echo "wait $*"
                             os.close(master)
                         self.assertEqual(proc.returncode, result)
                         self.assertEqual(proc.stdout.decode().strip().splitlines(), expected)
+
+    @unittest.skipUnless(os.name == "posix", "Needs a pseudo-terminal")
+    def test_sample_reports_battery_only_after_ping(self):
+        import pty
+        import sys
+
+        for filename in ("README.md", "BAT-DAU.md"):
+            text = (ROOT / filename).read_text(encoding="utf-8")
+            _, block = re.findall(r"^```bash\n([\s\S]*?)^```", text, re.MULTILINE)
+            with tempfile.TemporaryDirectory() as tmp:
+                cli = Path(tmp) / ".venv-vnrobo/bin/vnrobo-agent"
+                cli.parent.mkdir(parents=True)
+                cli.write_text("""#!/bin/bash
+if [[ $1 == --version ]]; then echo 'vnrobo-agent 0.1.2'; exit 0; fi
+[[ $* == 'ping --robot-id=42' ]] || exit 11
+echo ping >calls
+""")
+                cli.chmod(0o700)
+                python = cli.with_name("python")
+                python.write_text(f"""#!{sys.executable}
+import os, sys, types
+from pathlib import Path
+
+assert sys.argv[1:3] == ["-I", "-c"]
+assert os.environ["VNROBO_DEVICE_TOKEN"] == "fixture"
+assert not os.getenv("VNROBO_ORG_ID")
+class Agent:
+    robot_id = os.environ["VNROBO_ROBOT_ID"]
+    def send_heartbeat(self, *, battery):
+        with Path("calls").open("a") as log:
+            print(self.robot_id, battery, file=log)
+        return os.environ["ACCEPT"] == "yes"
+
+sys.modules["vnrobo_agent"] = types.SimpleNamespace(VnRoboAgent=Agent)
+exec(sys.argv[3])
+""")
+                python.chmod(0o700)
+                for accepted in (True, False):
+                    master, slave = pty.openpty()
+                    try:
+                        os.write(master, b"https://app.vnrobo.com/dashboard/robots/42\nfixture\nsample\n")
+                        proc = subprocess.run(
+                            ["bash", "-c", block], cwd=tmp, timeout=5,
+                            stdin=slave, stdout=subprocess.PIPE, stderr=slave,
+                            env={"PATH": os.defpath, "ACCEPT": "yes" if accepted else "no",
+                                 "VNROBO_ORG_ID": "old", "VNROBO_ROBOT_ID": "3"},
+                        )
+                    finally:
+                        os.close(slave)
+                        os.close(master)
+                    self.assertEqual(proc.returncode, 0 if accepted else 1)
+                    self.assertEqual((Path(tmp) / "calls").read_text().splitlines(), ["ping", "42 75"])
+                    self.assertEqual(b"75%" in proc.stdout, accepted)
+                    self.assertNotIn(b"fixture", proc.stdout)
