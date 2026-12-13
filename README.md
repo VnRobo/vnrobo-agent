@@ -30,11 +30,11 @@ Continue only if the checksum passes and the last line reads `vnrobo-agent 0.1.2
 
 ## 2. Confirm one heartbeat
 
-Sign in, check the workspace and [create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot). A ping records an online heartbeat and replaces current telemetry. Avoid a robot that is already sending measurements.
+1. Sign in to [create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot). Check the workspace name. If needed, select **Choose another workspace** before **Continue**. A ping records an online heartbeat and replaces current telemetry. Avoid a robot already sending measurements.
+2. After creation, keep **API Integration** open. For robot 42 the address ends in `/onboarding/robot?robot=42`. Closed the tab? Open the same robot from the [robot list](https://app.vnrobo.com/en/dashboard/robots). Its detail URL ends in `/dashboard/robots/42`. Use your own robot ID.
+3. Under **Device access**, a workspace administrator selects **Create device token**. Save it securely when shown. You can only see it once. If you already have a token, use the saved one. Replacing it invalidates the old token immediately.
 
-1. Open the robot from the [robot list](https://app.vnrobo.com/en/dashboard/robots). For a URL ending in `/robots/42`, enter only `42`.
-2. Ask a workspace administrator to open **Device access** and select **Create device token**. Store the token securely when it appears. If you already have one, use it. Replacing it invalidates the old token immediately.
-3. In the directory with your virtual environment, run the entire block below. Enter the ID, then paste the token at the hidden prompt and press Enter.
+Run the entire block below in the directory with your virtual environment. At the first prompt, type the numeric ID or paste the full setup or detail URL from the address bar. The command extracts the ID locally. At the second prompt, paste the token and press Enter. Input is hidden. Keep the token out of URLs, commands and support messages.
 
 ```bash
 (
@@ -42,7 +42,10 @@ Sign in, check the workspace and [create a dedicated test robot](https://app.vnr
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   agent=.venv-vnrobo/bin/vnrobo-agent
   [[ $("$agent" --version) == 'vnrobo-agent 0.1.2' ]] || { echo 'Check the installation in step 1.' >&2; exit 1; }
-  read -rp 'Numeric robot ID: ' robot_id || exit 1
+  read -rp 'Robot ID or URL: ' robot_id || exit 1
+  if [[ $robot_id =~ ^https://app[.]vnrobo[.]com/(en/)?(onboarding/robot[?]robot=|dashboard/robots/)([0-9]+)$ ]]; then
+    robot_id=${BASH_REMATCH[3]}
+  fi
   if ! [[ $robot_id =~ ^[1-9][0-9]{0,9}$ ]] || (( robot_id > 2147483647 )); then
     echo 'Enter the numeric ID from the robot page.' >&2
     exit 2
@@ -55,7 +58,7 @@ Sign in, check the workspace and [create a dedicated test robot](https://app.vnr
 )
 ```
 
-For robot 42, expect `Heartbeat confirmed for robot 42.` Check the latest heartbeat in [Fleet Monitor](https://app.vnrobo.com/en/dashboard/robots). The token entered above leaves scope when the subshell exits.
+For robot 42, expect `Heartbeat confirmed for robot 42.` On the setup page, select **Check heartbeat**. On the detail page, reload and check the latest heartbeat time. The token entered above leaves scope when the subshell exits.
 
 | Result | What to check |
 | --- | --- |
