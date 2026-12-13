@@ -31,7 +31,7 @@ class VnRoboHeartbeatNode(Node):
             interval=interval,
         )
         self.confirmed = False
-        self.battery_pct = None
+        self.battery_sample = None
         self.fix = None
         self.max_age_ns = interval * 1_000_000_000
         self.create_subscription(BatteryState, "/battery", self._on_battery, qos_profile_sensor_data)
@@ -44,7 +44,14 @@ class VnRoboHeartbeatNode(Node):
         self.create_timer(float(interval), self._send_heartbeat)
 
     def _on_battery(self, msg):
-        self.battery_pct = msg.percentage * 100.0 if 0 <= msg.percentage <= 1 else None
+        self.battery_sample = None
+        if 0 <= msg.percentage <= 1:
+            stamp = msg.header.stamp
+            measured = stamp.sec * 1_000_000_000 + stamp.nanosec
+            received = self.get_clock().now().nanoseconds
+            # Some drivers leave the stamp at zero. Bound those by receipt time.
+            if 0 <= measured <= received:
+                self.battery_sample = (measured or received, msg.percentage * 100.0)
 
     def _on_fix(self, msg):
         # A map-frame PoseStamped is not a WGS 84 fix. Invalid fixes also
@@ -55,17 +62,24 @@ class VnRoboHeartbeatNode(Node):
             self.fix = msg
 
     def _send_heartbeat(self):
+        now = self.get_clock().now().nanoseconds
+        battery = None
+        if self.battery_sample is not None:
+            measured, percentage = self.battery_sample
+            self.battery_sample = None
+            if 0 <= now - measured <= self.max_age_ns:
+                battery = percentage
         location = None
         if self.fix is not None:
             stamp = self.fix.header.stamp
             measured = stamp.sec * 1_000_000_000 + stamp.nanosec
-            age = self.get_clock().now().nanoseconds - measured
+            age = now - measured
             if measured > 0 and 0 <= age <= self.max_age_ns:
                 location = {"lat": self.fix.latitude, "lng": self.fix.longitude}
             self.fix = None
         accepted = self.agent.send_heartbeat(
             status="online",
-            battery=self.battery_pct,
+            battery=battery,
             location=location,
             payload={"framework": "ros2"},
         )

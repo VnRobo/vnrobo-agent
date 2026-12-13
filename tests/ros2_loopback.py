@@ -72,6 +72,20 @@ class RosLoopback(unittest.TestCase):
         self.assertEqual(self.server.calls[0][0], "/api/robots/42/heartbeat")
         self.assertNotIn("latitude", self.server.calls[0][2])
 
+    def test_battery_expiry_and_recovery(self):
+        self.start_node("-p", "robot_id:=42")
+        reading = BatteryState()
+        reading.percentage = 0.5
+        reading.header.stamp = self.node.get_clock().now().to_msg()
+        reading.header.stamp.sec -= 31
+        self.node._on_battery(reading)
+        self.node._send_heartbeat()
+        self.assertNotIn("batteryLevel", self.server.calls[-1][2])
+        reading.header.stamp = self.node.get_clock().now().to_msg()
+        self.node._on_battery(reading)
+        self.node._send_heartbeat()
+        self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 50)
+
     def test_sensor_delivery_and_ack(self):
         self.start_node("-p", "robot_id:=42", "-p", "interval:=2", "-p", "fix_topic:=/gps/fix")
         self.assertFalse(self.node.confirmed)
@@ -96,7 +110,7 @@ class RosLoopback(unittest.TestCase):
         self.assertEqual(data["batteryLevel"], 75)
         self.assertEqual((data["latitude"], data["longitude"]), ("21.0", "105.0"))
         self.spin_until(lambda: len(self.server.calls) >= 3)
-        for field in ("latitude", "longitude"):
+        for field in ("latitude", "longitude", "batteryLevel"):
             self.assertNotIn(field, self.server.calls[2][2])
 
 

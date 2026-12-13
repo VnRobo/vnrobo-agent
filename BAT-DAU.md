@@ -1,0 +1,80 @@
+# Gửi heartbeat đầu tiên tới Fleet Monitor
+
+Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể gửi một tín hiệu từ máy tính Linux trước khi cài agent lên robot.
+
+**Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, hãy bắt đầu từ bước 1 trên máy Linux của bạn.
+
+- **Vừa hoàn thành [bài thử Python](TRIAL.md#python)?** Ở lại thư mục vừa dùng. Chạy `.venv-vnrobo/bin/vnrobo-agent --version`. Nếu thấy `vnrobo-agent 0.1.2`, chuyển tới bước 2.
+- **Chưa có tài khoản?** [Thử trên máy](TRIAL.md#python) với hai số đo pin giả lập. Bài thử này không ghi dữ liệu lên Fleet.
+- **Bắt đầu từ đầu?** Làm lần lượt ba bước dưới đây.
+
+## 1. Cài agent trên máy Linux
+
+Dùng Bash trong một thư mục trống bên ngoài kho mã nguồn. Máy cần Python 3, venv, curl và sha256sum. Dùng gói từ Fleet bên dưới vì bản 0.1.0 trên PyPI dùng cơ chế xác thực cũ.
+
+```bash
+(
+  set -e
+  file=vnrobo_agent-0.1.2-py3-none-any.whl
+  curl --fail --silent --show-error "https://app.vnrobo.com/downloads/$file" -o "$file"
+  printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
+  python3 -m venv .venv-vnrobo
+  .venv-vnrobo/bin/python -m pip install "./$file"
+  .venv-vnrobo/bin/vnrobo-agent --version
+)
+```
+
+Chỉ tiếp tục khi mã SHA-256 khớp và dòng cuối là `vnrobo-agent 0.1.2`. Nếu sai, dừng lại và đối chiếu với gói trên [trang thiết lập robot](https://app.vnrobo.com/onboarding/robot).
+
+## 2. Tạo robot thử nghiệm và lấy token
+
+1. Đăng nhập để [thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot). Kiểm tra tên workspace. Nếu cần, chọn **Chọn workspace khác** trước khi nhấn **Tiếp tục**. Dùng robot riêng vì lệnh thử ghi trạng thái online và có thể thay thế số đo hiện tại.
+2. Sau khi tạo, giữ trang **Tích hợp API** mở. Địa chỉ sẽ kết thúc bằng `/onboarding/robot?robot=42` nếu ID là 42. Nếu đã đóng trang, mở đúng robot từ [danh sách robot](https://app.vnrobo.com/dashboard/robots). Địa chỉ chi tiết kết thúc bằng `/dashboard/robots/42`. Dùng ID thật của bạn.
+3. Tại **Quyền truy cập thiết bị**, quản trị viên workspace chọn **Tạo token thiết bị**. Lưu token an toàn ngay khi nó xuất hiện vì chỉ xem được một lần. Nếu đã có token, dùng bản đã lưu. Thay token sẽ vô hiệu hóa token cũ ngay.
+
+## 3. Gửi một tín hiệu và kiểm tra
+
+Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đầu tiên, nhập ID dạng số hoặc dán toàn bộ URL trang thiết lập hay chi tiết robot từ thanh địa chỉ. Lệnh chỉ lấy ID trên máy. Khi thấy lời nhắc thứ hai, dán token rồi nhấn Enter. Màn hình sẽ không hiện token. Không đưa token vào URL, dòng lệnh hoặc nội dung hỗ trợ. Khi Fleet xác nhận, nhấn Enter để kết thúc hoặc gõ `start` rồi nhấn Enter để tiếp tục.
+
+```bash
+(
+  set +x
+  set +a
+  unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
+  agent=.venv-vnrobo/bin/vnrobo-agent
+  [[ $("$agent" --version) == 'vnrobo-agent 0.1.2' ]] || { echo 'Kiểm tra lại bước 1.' >&2; exit 1; }
+  read -rp 'ID robot hoặc URL: ' robot_id || exit 1
+  if [[ $robot_id =~ ^https://app[.]vnrobo[.]com/(en/)?(onboarding/robot[?]robot=|dashboard/robots/)([0-9]+)$ ]]; then
+    robot_id=${BASH_REMATCH[3]}
+  fi
+  if ! [[ $robot_id =~ ^[1-9][0-9]{0,9}$ ]] || (( robot_id > 2147483647 )); then
+    echo 'Kiểm tra lại ID ở bước 2.' >&2
+    exit 2
+  fi
+  read -rsp 'Token thiết bị: ' VNROBO_DEVICE_TOKEN || exit 1
+  printf '\n'
+  [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Chưa nhập token.' >&2; exit 1; }
+  VNROBO_DEVICE_TOKEN="$VNROBO_DEVICE_TOKEN" "$agent" ping --robot-id="$robot_id" || exit 1
+  [[ -t 0 && -t 2 ]] || exit 0
+  IFS= read -r -t 30 -p 'Gõ start trong 30 giây để gửi mỗi phút, hoặc nhấn Enter để kết thúc: ' choice || { printf '\n' >&2; exit 0; }
+  [ "$choice" = start ] || exit 0
+  printf '%s\n' 'Tín hiệu tiếp theo sau 60 giây. Nhấn Ctrl+C để dừng.' >&2
+  sleep 60 || exit 1
+  export VNROBO_DEVICE_TOKEN
+  exec "$agent" start --robot-id="$robot_id" --interval=60
+)
+```
+
+Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Trên trang thiết lập, nhấn **Kiểm tra heartbeat**. Nếu đang ở trang chi tiết, tải lại và kiểm tra thời điểm nhận mới nhất.
+
+| Nếu gặp | Cách xử lý |
+| --- | --- |
+| HTTP 401 hoặc 403 | Kiểm tra workspace, ID, token của đúng robot và ngày hết hạn. |
+| HTTP 429 | Chờ trước khi gửi lại. |
+| Hết thời gian chờ hoặc `Heartbeat not confirmed` | Kiểm tra thời điểm nhận trên Fleet trước khi thử lại. Máy chủ có thể đã lưu tín hiệu nhưng phản hồi không về tới máy bạn. |
+
+## 4. Tiếp tục theo dõi
+
+Sau khi Fleet xác nhận, bạn có 30 giây để chọn trong terminal. Nếu nhấn Enter, hết thời gian hoặc dùng dữ liệu đầu vào qua đường ống, lệnh kết thúc sau một tín hiệu.
+
+Để tiếp tục với chính robot thử nghiệm này, gõ `start` rồi nhấn Enter khi được hỏi. Giữ terminal mở. Tín hiệu tiếp theo được gửi sau 60 giây, sau đó mỗi phút một lần. Tải lại trang chi tiết robot để kiểm tra thời điểm nhận có thay đổi. Nhấn Ctrl+C để dừng. Chỉ chạy một tiến trình gửi cho mỗi robot.
