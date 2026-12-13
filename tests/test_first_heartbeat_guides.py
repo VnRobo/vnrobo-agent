@@ -22,7 +22,7 @@ class GuideTests(unittest.TestCase):
                 cli.write_text("""#!/bin/bash
 if [[ $1 == --version ]]; then echo "vnrobo-agent $VERSION"; exit 0; fi
 touch called
-[[ $* == 'ping --robot-id=42' && $VNROBO_DEVICE_TOKEN == fixture ]] || exit 10
+[[ $* == "ping --robot-id=$EXPECTED_ID" && $VNROBO_DEVICE_TOKEN == fixture ]] || exit 10
 [[ -z $VNROBO_ORG_ID && -z $VNROBO_ROBOT_ID ]] || exit 11
 exit "$RESULT"
 """)
@@ -49,14 +49,17 @@ exit "$RESULT"
                     )],
                     ("0.1.2", "42", "fixture", 1, 1, True),
                     ("0.1.2", "42", "fixture", 0, 0, True),
+                    ("0.1.2", "901", "fixture", 0, 0, True),
                 ]:
                     with self.subTest(guide=filename, version=version, robot=robot, expected=expected):
                         called.unlink(missing_ok=True)
+                        robot_id = "901" if robot == "901" else "42"
                         proc = subprocess.run(
                             ["bash", "-c", ping], cwd=tmp, timeout=5, check=False,
                             env={
                                 "PATH": os.defpath,
                                 "VERSION": version,
+                                "EXPECTED_ID": robot_id,
                                 "RESULT": str(result),
                                 "VNROBO_ORG_ID": "stale",
                                 "VNROBO_ROBOT_ID": "27",
@@ -67,6 +70,11 @@ exit "$RESULT"
                         self.assertEqual(proc.returncode, expected)
                         self.assertEqual(called.exists(), send)
                         self.assertNotIn("fixture", proc.stdout + proc.stderr)
+                        prefix = "/en" if filename == "README.md" else ""
+                        detail = f"https://app.vnrobo.com{prefix}/dashboard/robots/{robot_id}"
+                        links = re.findall(r"https?://\S+", proc.stderr)
+                        self.assertEqual(links, [detail] if expected == 0 else [])
+                        self.assertNotIn("https://", proc.stdout)
 
     @unittest.skipUnless(os.name == "posix", "Needs a pseudo-terminal")
     def test_reporting_requires_confirmation_and_a_terminal(self):
