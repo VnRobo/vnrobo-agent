@@ -34,11 +34,12 @@ Continue only if the checksum passes and the last line reads `vnrobo-agent 0.1.2
 2. After creation, keep **API Integration** open. For robot 42 the address ends in `/onboarding/robot?robot=42`. Closed the tab? Open the same robot from the [robot list](https://app.vnrobo.com/en/dashboard/robots). Its detail URL ends in `/dashboard/robots/42`. Use your own robot ID.
 3. Under **Device access**, a workspace administrator selects **Create device token**. Save it securely when shown. You can only see it once. If you already have a token, use the saved one. Replacing it invalidates the old token immediately.
 
-Run the entire block below in the directory with your virtual environment. At the first prompt, type the numeric ID or paste the full setup or detail URL from the address bar. The command extracts the ID locally. At the second prompt, paste the token and press Enter. Input is hidden. Keep the token out of URLs, commands and support messages.
+Run the entire block below in the directory with your virtual environment. At the first prompt, type the numeric ID or paste the full setup or detail URL from the address bar. The command extracts the ID locally. At the second prompt, paste the token and press Enter. Input is hidden. Keep the token out of URLs, commands and support messages. After confirmation, press Enter to finish or type `start` and press Enter to keep reporting.
 
 ```bash
 (
   set +x
+  set +a
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   agent=.venv-vnrobo/bin/vnrobo-agent
   [[ $("$agent" --version) == 'vnrobo-agent 0.1.2' ]] || { echo 'Check the installation in step 1.' >&2; exit 1; }
@@ -53,8 +54,14 @@ Run the entire block below in the directory with your virtual environment. At th
   read -rsp 'Device token: ' VNROBO_DEVICE_TOKEN || exit 1
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required.' >&2; exit 1; }
+  VNROBO_DEVICE_TOKEN="$VNROBO_DEVICE_TOKEN" "$agent" ping --robot-id="$robot_id" || exit 1
+  [[ -t 0 && -t 2 ]] || exit 0
+  IFS= read -r -t 30 -p 'Type start within 30s to report every minute, or Enter to finish: ' choice || { printf '\n' >&2; exit 0; }
+  [ "$choice" = start ] || exit 0
+  printf '%s\n' 'Next heartbeat in 60 seconds. Press Ctrl+C to stop.' >&2
+  sleep 60 || exit 1
   export VNROBO_DEVICE_TOKEN
-  "$agent" ping --robot-id="$robot_id"
+  exec "$agent" start --robot-id="$robot_id" --interval=60
 )
 ```
 
@@ -69,11 +76,13 @@ For robot 42, expect `Heartbeat confirmed for robot 42.` On the setup page, sele
 
 ## 3. Keep reporting
 
-For a dedicated test robot, repeat the second block with the last command changed to `"$agent" start --robot-id="$robot_id" --interval=60`. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
+After a successful ping, the terminal waits up to 30 seconds for your choice. Pressing Enter, waiting or running with piped input ends the test after one heartbeat.
+
+To keep the same test robot online, type `start` and press Enter at that prompt. Leave the terminal open. The next heartbeat goes out after 60 seconds, then once a minute. Reload the robot details to check that the timestamp advances. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
 
 ## 4. Run the examples with the installed wheel
 
-Download [basic_usage.py](examples/basic_usage.py) next to the virtual environment. In the second block above, replace the final command with `VNROBO_ROBOT_ID="$robot_id" .venv-vnrobo/bin/python basic_usage.py`. This sends one heartbeat for the test robot.
+Download [basic_usage.py](examples/basic_usage.py) next to the virtual environment. In the second block above, replace only `"$agent" ping --robot-id="$robot_id"` with `VNROBO_ROBOT_ID="$robot_id" .venv-vnrobo/bin/python basic_usage.py` and press Enter at the reporting prompt. This sends one heartbeat for the test robot.
 
 For [ros2_heartbeat.py](examples/ros2_heartbeat.py), source ROS 2 Humble and use the system Python with `python3 -m venv --system-site-packages .venv-vnrobo` in step 1. Set `VNROBO_DEVICE_TOKEN` via your secret manager and `VNROBO_ROBOT_ID` to the numeric test robot ID. Run `.venv-vnrobo/bin/python ros2_heartbeat.py` as the only sender. It sends an initial status, then reports every 30 seconds with battery readings from `/battery`. Location is off by default. Only add `--ros-args -p fix_topic:=/fix` to share recent geographic fixes from a NavSatFix topic.
 

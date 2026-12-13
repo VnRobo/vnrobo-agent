@@ -34,11 +34,12 @@ Chỉ tiếp tục khi mã SHA-256 khớp và dòng cuối là `vnrobo-agent 0.1
 
 ## 3. Gửi một tín hiệu và kiểm tra
 
-Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đầu tiên, nhập ID dạng số hoặc dán toàn bộ URL trang thiết lập hay chi tiết robot từ thanh địa chỉ. Lệnh chỉ lấy ID trên máy. Khi thấy lời nhắc thứ hai, dán token rồi nhấn Enter. Màn hình sẽ không hiện token. Không đưa token vào URL, dòng lệnh hoặc nội dung hỗ trợ.
+Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đầu tiên, nhập ID dạng số hoặc dán toàn bộ URL trang thiết lập hay chi tiết robot từ thanh địa chỉ. Lệnh chỉ lấy ID trên máy. Khi thấy lời nhắc thứ hai, dán token rồi nhấn Enter. Màn hình sẽ không hiện token. Không đưa token vào URL, dòng lệnh hoặc nội dung hỗ trợ. Khi Fleet xác nhận, nhấn Enter để kết thúc hoặc gõ `start` rồi nhấn Enter để tiếp tục.
 
 ```bash
 (
   set +x
+  set +a
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   agent=.venv-vnrobo/bin/vnrobo-agent
   [[ $("$agent" --version) == 'vnrobo-agent 0.1.2' ]] || { echo 'Kiểm tra lại bước 1.' >&2; exit 1; }
@@ -53,8 +54,14 @@ Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đ
   read -rsp 'Token thiết bị: ' VNROBO_DEVICE_TOKEN || exit 1
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Chưa nhập token.' >&2; exit 1; }
+  VNROBO_DEVICE_TOKEN="$VNROBO_DEVICE_TOKEN" "$agent" ping --robot-id="$robot_id" || exit 1
+  [[ -t 0 && -t 2 ]] || exit 0
+  IFS= read -r -t 30 -p 'Gõ start trong 30 giây để gửi mỗi phút, hoặc nhấn Enter để kết thúc: ' choice || { printf '\n' >&2; exit 0; }
+  [ "$choice" = start ] || exit 0
+  printf '%s\n' 'Tín hiệu tiếp theo sau 60 giây. Nhấn Ctrl+C để dừng.' >&2
+  sleep 60 || exit 1
   export VNROBO_DEVICE_TOKEN
-  "$agent" ping --robot-id="$robot_id"
+  exec "$agent" start --robot-id="$robot_id" --interval=60
 )
 ```
 
@@ -66,4 +73,8 @@ Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Tr
 | HTTP 429 | Chờ trước khi gửi lại. |
 | Hết thời gian chờ hoặc `Heartbeat not confirmed` | Kiểm tra thời điểm nhận trên Fleet trước khi thử lại. Máy chủ có thể đã lưu tín hiệu nhưng phản hồi không về tới máy bạn. |
 
-Lệnh trên gửi một lần rồi kết thúc. Để tiếp tục báo trạng thái mỗi phút, chạy lại khối lệnh sau khi thay dòng `"$agent" ping --robot-id="$robot_id"` bằng `"$agent" start --robot-id="$robot_id" --interval=60`. Chỉ chạy một tiến trình gửi cho mỗi robot. Nhấn Ctrl+C để dừng.
+## 4. Tiếp tục theo dõi
+
+Sau khi Fleet xác nhận, bạn có 30 giây để chọn trong terminal. Nếu nhấn Enter, hết thời gian hoặc dùng dữ liệu đầu vào qua đường ống, lệnh kết thúc sau một tín hiệu.
+
+Để tiếp tục với chính robot thử nghiệm này, gõ `start` rồi nhấn Enter khi được hỏi. Giữ terminal mở. Tín hiệu tiếp theo được gửi sau 60 giây, sau đó mỗi phút một lần. Tải lại trang chi tiết robot để kiểm tra thời điểm nhận có thay đổi. Nhấn Ctrl+C để dừng. Chỉ chạy một tiến trình gửi cho mỗi robot.
