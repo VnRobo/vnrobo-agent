@@ -1,123 +1,59 @@
-# vnrobo-agent
+# VnRobo Fleet Monitor for Python
 
-[![PyPI version](https://badge.fury.io/py/vnrobo-agent.svg)](https://pypi.org/project/vnrobo-agent/)
-[![Python](https://img.shields.io/pypi/pyversions/vnrobo-agent.svg)](https://pypi.org/project/vnrobo-agent/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://github.com/VnRobo/vnrobo-agent/actions/workflows/test.yml/badge.svg)](https://github.com/VnRobo/vnrobo-agent/actions)
+**Connecting a robot today?** Use the verified **0.1.2 wheel** below. The source on this branch and the 0.1.0 package on PyPI use an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
 
-Lightweight Python agent that sends robot telemetry to **[VnRobo Fleet Monitor](https://app.vnrobo.com)** — the open fleet monitoring dashboard for robotics teams.
+[Set up a robot](https://app.vnrobo.com/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Hướng dẫn tiếng Việt](https://vnrobo.com/docs)
 
-```python
-from vnrobo_agent import VnRoboAgent
+## 1. Install and check the version
 
-agent = VnRoboAgent(api_key="your-key", robot_id="robot-01")
-agent.start()  # sends heartbeat every 60s in background
-```
-
-## Install
+In an empty directory on Linux, use Bash with curl, sha256sum and Python 3 with venv. Run outside this repository so the local Python source cannot shadow the installed package.
 
 ```bash
-pip install vnrobo-agent
-```
-
-Requires Python 3.8+. No dependencies beyond `requests`.
-
-## Quick Start
-
-```python
-from vnrobo_agent import VnRoboAgent
-
-agent = VnRoboAgent(
-    api_key="your-key",   # or set VNROBO_API_KEY env var
-    robot_id="robot-01",  # or set VNROBO_ROBOT_ID env var
-    interval=30,          # heartbeat every 30s (default: 60)
-)
-agent.start()
-
-# ... your robot code runs here ...
-
-agent.stop()
-```
-
-Get your free API key at **[app.vnrobo.com](https://app.vnrobo.com)** — free for up to 3 robots.
-
-## Send Rich Telemetry
-
-```python
-agent.send_heartbeat(
-    status="busy",                               # online | idle | busy | error | offline
-    battery=72.5,                                # battery % 0-100
-    location={"lat": 21.0285, "lng": 105.8542}, # GPS or indoor coords
-    metadata={"task": "picking", "payload_kg": 3.2},
+(
+  set -e
+  file=vnrobo_agent-0.1.2-py3-none-any.whl
+  curl --fail --silent --show-error "https://app.vnrobo.com/downloads/$file" -o "$file"
+  printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
+  python3 -m venv .venv-vnrobo
+  .venv-vnrobo/bin/python -m pip install "./$file"
+  .venv-vnrobo/bin/vnrobo-agent --version
 )
 ```
 
-## ROS 2 Integration
+Continue only if the checksum passes and the last line reads `vnrobo-agent 0.1.2`. If the checksum fails, stop and get the current download and checksum from [robot setup](https://app.vnrobo.com/onboarding/robot).
+
+## 2. Confirm one heartbeat
+
+Choose the correct workspace and create a **test robot**. A ping records an online heartbeat and replaces current telemetry. Avoid a robot that is already sending measurements.
+
+Find the numeric ID on the robot page. A workspace administrator can create a token in **Device access**. In the same directory, run the block below. Enter the ID, then the token at the hidden prompt.
 
 ```bash
-# Zero-config ROS 2 monitoring (no code required):
-# See github.com/VnRobo/ros2-fleet-bridge
-
-# Or use the included example node:
-ros2 run your_package vnrobo_heartbeat \
-    --ros-args -p api_key:=YOUR_KEY -p robot_id:=my_robot
-```
-
-Full example: [`examples/ros2_heartbeat.py`](examples/ros2_heartbeat.py)
-
-## Isaac Lab / RL Training
-
-Track training robots in real-time on the dashboard:
-
-```python
-agent = VnRoboAgent(api_key=os.environ["VNROBO_KEY"], robot_id="go2-train-01")
-
-# In your training loop:
-agent.send_heartbeat(
-    status="training",
-    metadata={"episode": ep, "reward": float(mean_reward), "step": total_steps},
+(
+  set +x
+  unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID
+  read -rp 'Numeric robot ID: ' robot_id || exit 1
+  [[ $robot_id =~ ^[1-9][0-9]*$ ]] || exit 2
+  read -rsp 'Device token: ' VNROBO_DEVICE_TOKEN || exit 1
+  printf '\n'
+  export VNROBO_DEVICE_TOKEN
+  .venv-vnrobo/bin/vnrobo-agent ping --robot-id="$robot_id"
 )
 ```
 
-## CLI
+For robot 42, expect `Heartbeat confirmed for robot 42.` Check the latest heartbeat in [Fleet Monitor](https://app.vnrobo.com/dashboard/robots). The token entered above leaves scope when the subshell exits.
 
-```bash
-# Test connectivity
-vnrobo-agent ping --api-key YOUR_KEY --robot-id robot-01
+| Result | What to check |
+| --- | --- |
+| HTTP 401 or 403 | Match the token to the robot and workspace and check its expiry. |
+| HTTP 429 | Wait before trying again. |
+| Timeout or unconfirmed heartbeat | Check Fleet before retrying. A lost response can hide a successful write. |
+| Import or version mismatch | Leave the source checkout and use the virtual environment created above. |
 
-# Run as daemon
-vnrobo-agent start --api-key YOUR_KEY --robot-id robot-01 --interval 30
+## 3. Keep reporting
 
-# Or via environment variables
-export VNROBO_API_KEY=your-key
-export VNROBO_ROBOT_ID=robot-01
-vnrobo-agent start
-```
-
-## Compatibility
-
-| Platform | Support |
-|---|---|
-| ROS 2 (Humble / Iron / Jazzy) | ✅ |
-| Isaac Lab / Isaac Sim | ✅ |
-| Unitree SDK (Go2, G1, H1) | ✅ |
-| MuJoCo / Gymnasium | ✅ |
-| Bare Python / embedded | ✅ |
-
-## Contributing
-
-```bash
-git clone https://github.com/VnRobo/vnrobo-agent
-cd vnrobo-agent
-pip install -e .
-```
-
-Issues and PRs welcome.
+For a dedicated test robot, repeat the second block with the last command changed to `.venv-vnrobo/bin/vnrobo-agent start --robot-id="$robot_id" --interval=60`. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
----
-
-**Monitor your robots for free → [app.vnrobo.com](https://app.vnrobo.com)**
+[MIT](LICENSE)
