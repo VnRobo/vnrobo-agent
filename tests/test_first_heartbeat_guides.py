@@ -165,7 +165,7 @@ exec(sys.argv[3])
                     try:
                         os.write(master, b"https://app.vnrobo.com/dashboard/robots/42\nfixture\nsample\n")
                         proc = subprocess.run(
-                            ["bash", "-c", block], cwd=tmp, timeout=5,
+                            ["bash", "-c", block], check=False, cwd=tmp, timeout=5,
                             stdin=slave, stdout=subprocess.PIPE, stderr=slave,
                             env={"PATH": os.defpath, "ACCEPT": "yes" if accepted else "no",
                                  "VNROBO_ORG_ID": "old", "VNROBO_ROBOT_ID": "3"},
