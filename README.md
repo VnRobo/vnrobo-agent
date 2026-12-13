@@ -2,11 +2,13 @@
 
 **Connecting a robot today?** Use the verified **0.1.2 wheel** below. The source on this branch and the 0.1.0 package on PyPI use an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
 
-[Set up a robot](https://app.vnrobo.com/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)
+[Set up a robot](https://app.vnrobo.com/en/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)
 
 **[Try Fleet locally without an account or a robot](TRIAL.md)** · [Thử Fleet trên máy với Python hoặc ROS 2](TRIAL.md)
 
 ## 1. Install and check the version
+
+**Finished the [local Python trial](TRIAL.md#python)?** Stay in that directory and go to [step 2](#2-confirm-one-heartbeat). The trial already installed the wheel.
 
 In an empty directory on Linux, use Bash with curl, sha256sum and Python 3 with venv. Run outside this repository so the local Python source cannot shadow the installed package.
 
@@ -22,28 +24,36 @@ In an empty directory on Linux, use Bash with curl, sha256sum and Python 3 with 
 )
 ```
 
-Continue only if the checksum passes and the last line reads `vnrobo-agent 0.1.2`. If the checksum fails, stop and get the current download and checksum from [robot setup](https://app.vnrobo.com/onboarding/robot).
+Continue only if the checksum passes and the last line reads `vnrobo-agent 0.1.2`. If the checksum fails, stop and get the current download and checksum from [robot setup](https://app.vnrobo.com/en/onboarding/robot).
 
 ## 2. Confirm one heartbeat
 
-Choose the correct workspace and create a **test robot**. A ping records an online heartbeat and replaces current telemetry. Avoid a robot that is already sending measurements.
+Sign in, check the workspace and [create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot). A ping records an online heartbeat and replaces current telemetry. Avoid a robot that is already sending measurements.
 
-Find the numeric ID on the robot page. A workspace administrator can create a token in **Device access**. In the same directory, run the block below. Enter the ID, then the token at the hidden prompt.
+1. Open the robot from the [robot list](https://app.vnrobo.com/en/dashboard/robots). For a URL ending in `/robots/42`, enter only `42`.
+2. Ask a workspace administrator to open **Device access** and select **Create device token**. Store the token securely when it appears. If you already have one, use it. Replacing it invalidates the old token immediately.
+3. In the directory with your virtual environment, run the entire block below. Enter the ID, then paste the token at the hidden prompt and press Enter.
 
 ```bash
 (
   set +x
-  unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID
+  unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
+  agent=.venv-vnrobo/bin/vnrobo-agent
+  [[ $("$agent" --version) == 'vnrobo-agent 0.1.2' ]] || { echo 'Check the installation in step 1.' >&2; exit 1; }
   read -rp 'Numeric robot ID: ' robot_id || exit 1
-  [[ $robot_id =~ ^[1-9][0-9]*$ ]] || exit 2
+  if ! [[ $robot_id =~ ^[1-9][0-9]{0,9}$ ]] || (( robot_id > 2147483647 )); then
+    echo 'Enter the numeric ID from the robot page.' >&2
+    exit 2
+  fi
   read -rsp 'Device token: ' VNROBO_DEVICE_TOKEN || exit 1
   printf '\n'
+  [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required.' >&2; exit 1; }
   export VNROBO_DEVICE_TOKEN
-  .venv-vnrobo/bin/vnrobo-agent ping --robot-id="$robot_id"
+  "$agent" ping --robot-id="$robot_id"
 )
 ```
 
-For robot 42, expect `Heartbeat confirmed for robot 42.` Check the latest heartbeat in [Fleet Monitor](https://app.vnrobo.com/dashboard/robots). The token entered above leaves scope when the subshell exits.
+For robot 42, expect `Heartbeat confirmed for robot 42.` Check the latest heartbeat in [Fleet Monitor](https://app.vnrobo.com/en/dashboard/robots). The token entered above leaves scope when the subshell exits.
 
 | Result | What to check |
 | --- | --- |
@@ -54,7 +64,7 @@ For robot 42, expect `Heartbeat confirmed for robot 42.` Check the latest heartb
 
 ## 3. Keep reporting
 
-For a dedicated test robot, repeat the second block with the last command changed to `.venv-vnrobo/bin/vnrobo-agent start --robot-id="$robot_id" --interval=60`. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
+For a dedicated test robot, repeat the second block with the last command changed to `"$agent" start --robot-id="$robot_id" --interval=60`. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
 
 ## 4. Run the examples with the installed wheel
 
