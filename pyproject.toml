@@ -7,7 +7,7 @@ name = "vnrobo-agent"
 version = "0.1.0"
 description = "Lightweight heartbeat agent for VnRobo Fleet Monitor"
 readme = "README.md"
-license = "MIT"
+license = {file = "LICENSE"}
 requires-python = ">=3.8"
 authors = [
     { name = "VnRobo", email = "hello@vnrobo.com" },
