@@ -54,6 +54,12 @@ For robot 42, expect `Heartbeat confirmed for robot 42.` Check the latest heartb
 
 For a dedicated test robot, repeat the second block with the last command changed to `.venv-vnrobo/bin/vnrobo-agent start --robot-id="$robot_id" --interval=60`. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
 
+## 4. Run the examples with the installed wheel
+
+Download [basic_usage.py](examples/basic_usage.py) next to the virtual environment. In the second block above, replace the final command with `VNROBO_ROBOT_ID="$robot_id" .venv-vnrobo/bin/python basic_usage.py`. This sends one heartbeat for the test robot.
+
+For [ros2_heartbeat.py](examples/ros2_heartbeat.py), source ROS 2 Humble and use the system Python with `python3 -m venv --system-site-packages .venv-vnrobo` in step 1. Set `VNROBO_DEVICE_TOKEN` via your secret manager and `VNROBO_ROBOT_ID` to the numeric test robot ID. Run `.venv-vnrobo/bin/python ros2_heartbeat.py` as the only sender. It sends an initial status, then reports every 30 seconds with battery readings from `/battery`. Location is off by default. Only add `--ros-args -p fix_topic:=/fix` to share recent geographic fixes from a NavSatFix topic.
+
 ## Testing the 0.2.0 source candidate
 
 For development only, install this checkout with `python3 -m pip install .` in a separate virtual environment. Use a test robot with its numeric ID in `VNROBO_ROBOT_ID` and a token supplied through your secret manager in `VNROBO_DEVICE_TOKEN`. The client retries connection timeouts only. If a response is lost or the server returns an error, check Fleet before sending another reading.
@@ -73,8 +79,6 @@ if not accepted:
 ```
 
 Accepted statuses are `online`, `offline` and `error`. Battery is a percentage from 0 to 100, sent as a whole number. Additional JSON-serializable data goes in `payload`. Call `agent.start()` and `agent.stop()` to send periodic status-only heartbeats from an existing program.
-
-For ROS 2, see [the example node](examples/ros2_heartbeat.py). With `rclpy` and `sensor_msgs` available, run it with the same environment variables. The node reads the `/battery` topic and sends one heartbeat per minute.
 
 ## Migrating from 0.1
 
