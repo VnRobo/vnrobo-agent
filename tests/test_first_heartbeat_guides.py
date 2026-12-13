@@ -109,7 +109,7 @@ echo "wait $*"
                             if terminal:
                                 os.write(master, data)
                             proc = subprocess.run(
-                                ["bash", "-c", block], cwd=tmp, timeout=5,
+                                ["bash", "-c", block], cwd=tmp, timeout=5, check=False,
                                 stdin=slave if terminal else None,
                                 input=None if terminal else data,
                                 stdout=subprocess.PIPE, stderr=slave,
