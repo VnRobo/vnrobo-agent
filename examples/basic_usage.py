@@ -1,24 +1,25 @@
-"""Simplest possible vnrobo-agent usage."""
+"""Send one reading for a test robot. See the README for the verified wheel."""
 
-import time
+import sys
 
-from vnrobo_agent import VnRoboAgent
+from vnrobo_agent import VnRoboAgent, __version__
 
-# Create agent (or set VNROBO_API_KEY and VNROBO_ROBOT_ID env vars)
-agent = VnRoboAgent(api_key="your-api-key", robot_id="robot-01")
 
-# Option 1: Start background heartbeats (every 60s by default)
-agent.start()
+def main():
+    if __version__ == "0.1.0":
+        print("Legacy agent loaded. Install the README wheel and run outside the checkout.", file=sys.stderr)
+        return 2
+    try:
+        agent = VnRoboAgent()  # VNROBO_ROBOT_ID and VNROBO_DEVICE_TOKEN
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
+    if not agent.send_heartbeat(status="online"):
+        print("Heartbeat not confirmed. Check Fleet before retrying.", file=sys.stderr)
+        return 1
+    print(f"Heartbeat confirmed for robot {agent.robot_id}.")
+    return 0
 
-# Your robot code runs here...
-time.sleep(120)
 
-agent.stop()
-
-# Option 2: Send a single heartbeat manually
-agent.send_heartbeat(
-    status="busy",
-    battery=85.0,
-    location={"lat": 21.0285, "lng": 105.8542},
-    metadata={"task": "delivery", "floor": 3},
-)
+if __name__ == "__main__":
+    sys.exit(main())

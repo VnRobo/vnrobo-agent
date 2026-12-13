@@ -1,0 +1,103 @@
+"""Optional live ROS 2 test. Run in an isolated ROS domain with the Agent installed."""
+
+import json
+import os
+from pathlib import Path
+import runpy
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
+
+import rclpy
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import BatteryState, NavSatFix
+from vnrobo_agent import VnRoboAgent
+
+
+class Receiver(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((self.path, self.headers.get("Authorization"), data))
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({"success": len(self.server.calls) > 1}).encode())
+
+
+class RosLoopback(unittest.TestCase):
+    def setUp(self):
+        self.server = HTTPServer(("127.0.0.1", 0), Receiver)
+        self.server.calls = []
+        self.addCleanup(self.server.server_close)
+        worker = threading.Thread(target=self.server.serve_forever, args=(0.05,), daemon=True)
+        worker.start()
+        self.addCleanup(worker.join)
+        self.addCleanup(self.server.shutdown)
+        env = patch.dict(os.environ, VNROBO_ROBOT_ID="41", VNROBO_DEVICE_TOKEN="vnr_" + "x" * 43,
+                         VNROBO_ORG_ID="", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1")
+        env.start()
+        self.addCleanup(env.stop)
+        example = Path(__file__).resolve().parents[1] / "examples/ros2_heartbeat.py"
+        self.node_class = runpy.run_path(str(example))["VnRoboHeartbeatNode"]
+
+    def start_node(self, *args):
+        rclpy.init(args=["--ros-args", *args])
+        self.addCleanup(rclpy.try_shutdown)
+        real_init = VnRoboAgent.__init__
+        url = "http://127.0.0.1:%d" % self.server.server_port
+
+        def local_init(agent, **kwargs):
+            real_init(agent, base_url=url, **kwargs)
+
+        with patch.object(VnRoboAgent, "__init__", local_init):
+            self.node = self.node_class()
+        self.addCleanup(self.node.destroy_node)
+        self.addCleanup(self.node.agent._session.close)
+
+    def spin_until(self, ready):
+        deadline = time.monotonic() + 8
+        while not ready() and time.monotonic() < deadline:
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+        self.assertTrue(ready())
+
+    def test_quoted_id_without_location(self):
+        self.start_node("-p", 'robot_id:="42"')
+        self.assertEqual(self.node.count_subscribers("/fix"), 0)
+        self.assertEqual(self.node.count_subscribers("/robot_pose"), 0)
+        self.assertEqual(self.server.calls[0][0], "/api/robots/42/heartbeat")
+        self.assertNotIn("latitude", self.server.calls[0][2])
+
+    def test_sensor_delivery_and_ack(self):
+        self.start_node("-p", "robot_id:=42", "-p", "interval:=2", "-p", "fix_topic:=/gps/fix")
+        self.assertFalse(self.node.confirmed)
+        publisher = rclpy.create_node("fleet_fixture")
+        self.addCleanup(publisher.destroy_node)
+        gps = publisher.create_publisher(NavSatFix, "/gps/fix", qos_profile_sensor_data)
+        battery = publisher.create_publisher(BatteryState, "/battery", qos_profile_sensor_data)
+        self.spin_until(lambda: gps.get_subscription_count() and battery.get_subscription_count())
+
+        fix = NavSatFix()
+        fix.header.stamp = publisher.get_clock().now().to_msg()
+        fix.status.status = 0
+        fix.latitude, fix.longitude = 21.0, 105.0
+        gps.publish(fix)
+        reading = BatteryState()
+        reading.percentage = 0.75
+        battery.publish(reading)
+        self.spin_until(lambda: len(self.server.calls) >= 2)
+        self.assertTrue(self.node.confirmed)
+        path, auth, data = self.server.calls[1]
+        self.assertEqual((path, auth), ("/api/robots/42/heartbeat", "Bearer vnr_" + "x" * 43))
+        self.assertEqual(data["batteryLevel"], 75)
+        self.assertEqual((data["latitude"], data["longitude"]), ("21.0", "105.0"))
+        self.spin_until(lambda: len(self.server.calls) >= 3)
+        for field in ("latitude", "longitude"):
+            self.assertNotIn(field, self.server.calls[2][2])
+
+
+if __name__ == "__main__":
+    unittest.main()
