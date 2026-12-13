@@ -28,13 +28,13 @@ Chỉ tiếp tục khi mã SHA-256 khớp và dòng cuối là `vnrobo-agent 0.1
 
 ## 2. Tạo robot thử nghiệm và lấy token
 
-1. Đăng nhập, kiểm tra workspace rồi [thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot). **Dùng robot riêng cho bài thử.** Lệnh ở bước 3 ghi trạng thái online và có thể thay thế dữ liệu pin, vị trí của robot đang chạy.
-2. Mở trang chi tiết của robot từ [danh sách robot](https://app.vnrobo.com/dashboard/robots). Ghi lại ID dạng số trong địa chỉ trang. Ví dụ với `/dashboard/robots/42`, chỉ nhập `42`.
-3. Trong **Quyền truy cập thiết bị**, quản trị viên workspace chọn **Tạo token thiết bị**. Sao chép và lưu token an toàn ngay vì bạn chỉ xem được một lần. Nếu đã có token, dùng bản đã lưu. Thay token sẽ vô hiệu hóa token cũ ngay.
+1. Đăng nhập để [thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot). Kiểm tra tên workspace. Nếu cần, chọn **Chọn workspace khác** trước khi nhấn **Tiếp tục**. Dùng robot riêng vì lệnh thử ghi trạng thái online và có thể thay thế số đo hiện tại.
+2. Sau khi tạo, giữ trang **Tích hợp API** mở. Địa chỉ sẽ kết thúc bằng `/onboarding/robot?robot=42` nếu ID là 42. Nếu đã đóng trang, mở đúng robot từ [danh sách robot](https://app.vnrobo.com/dashboard/robots). Địa chỉ chi tiết kết thúc bằng `/dashboard/robots/42`. Dùng ID thật của bạn.
+3. Tại **Quyền truy cập thiết bị**, quản trị viên workspace chọn **Tạo token thiết bị**. Lưu token an toàn ngay khi nó xuất hiện vì chỉ xem được một lần. Nếu đã có token, dùng bản đã lưu. Thay token sẽ vô hiệu hóa token cũ ngay.
 
 ## 3. Gửi một tín hiệu và kiểm tra
 
-Trong cùng thư mục, chạy cả khối lệnh. Nhập ID, rồi dán token khi thấy lời nhắc thứ hai và nhấn Enter. Khi dán, màn hình sẽ không hiện ký tự. Không ghi token vào dòng lệnh, tệp mã nguồn hay nội dung hỗ trợ.
+Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đầu tiên, nhập ID dạng số hoặc dán toàn bộ URL trang thiết lập hay chi tiết robot từ thanh địa chỉ. Lệnh chỉ lấy ID trên máy. Khi thấy lời nhắc thứ hai, dán token rồi nhấn Enter. Màn hình sẽ không hiện token. Không đưa token vào URL, dòng lệnh hoặc nội dung hỗ trợ.
 
 ```bash
 (
@@ -42,7 +42,10 @@ Trong cùng thư mục, chạy cả khối lệnh. Nhập ID, rồi dán token k
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   agent=.venv-vnrobo/bin/vnrobo-agent
   [[ $("$agent" --version) == 'vnrobo-agent 0.1.2' ]] || { echo 'Kiểm tra lại bước 1.' >&2; exit 1; }
-  read -rp 'ID robot dạng số: ' robot_id || exit 1
+  read -rp 'ID robot hoặc URL: ' robot_id || exit 1
+  if [[ $robot_id =~ ^https://app[.]vnrobo[.]com/(en/)?(onboarding/robot[?]robot=|dashboard/robots/)([0-9]+)$ ]]; then
+    robot_id=${BASH_REMATCH[3]}
+  fi
   if ! [[ $robot_id =~ ^[1-9][0-9]{0,9}$ ]] || (( robot_id > 2147483647 )); then
     echo 'Kiểm tra lại ID ở bước 2.' >&2
     exit 2
@@ -55,7 +58,7 @@ Trong cùng thư mục, chạy cả khối lệnh. Nhập ID, rồi dán token k
 )
 ```
 
-Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Mở lại [Fleet Monitor](https://app.vnrobo.com/dashboard/robots), chọn đúng robot và kiểm tra thời điểm nhận heartbeat mới nhất.
+Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Trên trang thiết lập, nhấn **Kiểm tra heartbeat**. Nếu đang ở trang chi tiết, tải lại và kiểm tra thời điểm nhận mới nhất.
 
 | Nếu gặp | Cách xử lý |
 | --- | --- |
