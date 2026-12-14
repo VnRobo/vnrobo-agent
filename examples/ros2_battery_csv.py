@@ -9,6 +9,28 @@ import time
 from pathlib import Path
 
 
+class AmbiguousSource(Exception):
+    """The ROS graph or battery metadata cannot identify one stable source."""
+
+
+class BatterySource:
+    def __init__(self):
+        self.identity = None
+
+    def check(self, publishers, msg):
+        # Humble does not pass a publisher ID to this subscription callback.
+        # Check the visible endpoints and battery labels on every message.
+        if len(publishers) != 1 or publishers[0].topic_type != "sensor_msgs/msg/BatteryState":
+            raise AmbiguousSource
+        gid = bytes(publishers[0].endpoint_gid)
+        if not any(gid):
+            raise AmbiguousSource
+        identity = (gid, msg.serial_number, msg.location, msg.header.frame_id)
+        if self.identity is not None and self.identity != identity:
+            raise AmbiguousSource
+        self.identity = identity
+
+
 class Capture:
     def __init__(self, count, max_age):
         self.count = count
@@ -71,11 +93,13 @@ def main(args):
     except ImportError:
         sys.exit("Source ROS 2 Humble and use its system Python with sensor_msgs installed.")
 
+    source = BatterySource()
     samples = Capture(opt.count, opt.max_age)
     rclpy.init(args=[])
     node = rclpy.create_node("vnrobo_battery_csv")
     try:
         def receive(msg):
+            source.check(node.get_publishers_info_by_topic(opt.topic), msg)
             samples.receive(msg, node.get_clock().now().nanoseconds)
 
         node.create_subscription(BatteryState, opt.topic, receive, qos_profile_sensor_data)
@@ -91,6 +115,10 @@ def main(args):
         samples.save(opt.output)
         print(f"Saved {opt.count} readings. Skipped {samples.skipped}.")
         return 0
+    except AmbiguousSource:
+        print("Cannot verify a single battery. Use one dedicated topic with one stable publisher "
+              "and consistent battery labels. No CSV saved.", file=sys.stderr)
+        return 1
     except ValueError:
         sys.exit("Check the ROS topic name. No CSV saved.")
     except OSError:

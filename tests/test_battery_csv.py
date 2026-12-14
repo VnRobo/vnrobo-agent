@@ -5,6 +5,7 @@ import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 exporter = runpy.run_path(str(EXAMPLES / "ros2_battery_csv.py"))
@@ -17,6 +18,23 @@ def reading(fraction, sec=0, present=True):
 
 
 class BatteryCSV(unittest.TestCase):
+    def test_requires_one_stable_battery_source(self):
+        endpoint = SimpleNamespace(topic_type="sensor_msgs/msg/BatteryState", endpoint_gid=[1, 2])
+        msg = SimpleNamespace(serial_number="private", location="left", header=SimpleNamespace(frame_id="pack"))
+        source = exporter["BatterySource"]()
+        source.check([endpoint], msg)
+        source.check([endpoint], msg)
+        for publishers in ([], [endpoint, endpoint]):
+            with self.assertRaises(exporter["AmbiguousSource"]):
+                source.check(publishers, msg)
+        for obj, field, value in [(endpoint, "endpoint_gid", [0, 0]), (endpoint, "endpoint_gid", [3, 4]),
+                                  (endpoint, "topic_type", "other"), (msg, "serial_number", "replacement"),
+                                  (msg, "location", "right"), (msg.header, "frame_id", "")]:
+            with self.subTest(field=field), patch.object(obj, field, value):
+                with self.assertRaises(exporter["AmbiguousSource"]) as err:
+                    source.check([endpoint], msg)
+                self.assertNotIn("private", str(err.exception))
+
     def test_fraction_and_rounding(self):
         capture = Capture(101, 1)
         for value in range(101):
