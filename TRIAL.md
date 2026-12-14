@@ -25,8 +25,8 @@ Trên Linux có Python 3, venv, curl và sha256sum, chạy khối lệnh sau. G�
   printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
   python3 -m venv .venv-vnrobo
   .venv-vnrobo/bin/python -m pip install "./$file"
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/a6299cc982df098be27a38dac4be464bff09d272/examples/local_trial.py -o local_trial.py
-  printf '%s  %s\n' c591d111c9a062aff92684c72ffa678e535437e42b795cb4852c48fbd72e9980 local_trial.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/47443420ed67ecadf70a4ca09ab505ff1e39f296/examples/local_trial.py -o local_trial.py
+  printf '%s  %s\n' e6f6ac2821216c6adc713920d0ecc8dc76ab12efa6156ad45e748b65f10644e7 local_trial.py | sha256sum -c -
   .venv-vnrobo/bin/python -I local_trial.py
 )
 ```
@@ -45,23 +45,27 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 
 ## Battery CSV
 
-**Which readings would raise an alert?** After the Python trial above, try these four battery percentages in the same directory. Predict what happens at 10% before you run the command.
+**Which readings would raise an alert?** After the Python trial above, try these five battery percentages in the same directory. Predict what happens at 10% before you run the command.
 
-**Số đo nào sẽ tạo cảnh báo?** Sau bài Python ở trên, thử bốn mức pin sau trong cùng thư mục. Hãy dự đoán điều gì xảy ra đúng ở mức 10% trước khi chạy.
+**Số đo nào sẽ tạo cảnh báo?** Sau bài Python ở trên, thử năm mức pin sau trong cùng thư mục. Hãy dự đoán điều gì xảy ra đúng ở mức 10% trước khi chạy.
 
 ```bash
 (
   set -e
   sample=$(mktemp)
   trap 'rm -f "$sample"' EXIT
-  printf '%s\n' batteryLevel 20 10 9 45 > "$sample"
+  printf '%s\n' batteryLevel 20 10 9 45 19 > "$sample"
   .venv-vnrobo/bin/python -I local_trial.py --csv "$sample"
 )
 ```
 
-| Battery · Pin | 20% | 10% | 9% | 45% |
-| --- | --- | --- | --- | --- |
-| Fresh reading · Số đo mới | normal | warning | critical | normal |
+| Battery · Pin | 20% | 10% | 9% | 45% | 19% |
+| --- | --- | --- | --- | --- | --- |
+| Fresh reading · Số đo mới | normal | warning | critical | normal | warning |
+
+**Three alerts, two episodes.** Readings 2–3 stay below 20%, reaching a minimum of 9%. Reading 4 returns to 20% or higher. Reading 5 starts a new episode and the file ends before a recovery. Change 45 to 19 and run again. Four alerts now form one episode. Compare with the [offline CSV viewer](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v2). If the summary is missing, repeat the Python setup above to refresh the script.
+
+**Ba cảnh báo, hai đợt pin yếu.** Lần đo 2–3 đều dưới 20%, thấp nhất 9%. Lần đo 4 trở lại mức 20% trở lên. Lần đo 5 bắt đầu đợt mới và tệp kết thúc trước khi ghi nhận phục hồi. Thay 45 bằng 19 rồi chạy lại. Bốn cảnh báo lúc này chỉ tạo thành một đợt. Đối chiếu với [trình đọc CSV ngoại tuyến](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v2). Nếu thiếu phần tổng hợp, chạy lại bước cài đặt Python ở trên để cập nhật mã.
 
 **Try your data.** Save a UTF-8 CSV with just the header `batteryLevel` and one whole percentage per line (0–100, no % sign). Use 1–200 rows and at most 8192 bytes. The trial checks the entire file first. It sends each value to the local receiver in order, prints the readings in your terminal and counts rows by severity. It treats every reading as fresh and online. It does not model connection loss or count distinct incidents. No upload or Fleet token is needed.
 
@@ -88,9 +92,9 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 )
 ```
 
-**Open the chart.** Download [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v1), open it in a browser, switch to English and choose `battery.csv`. Or use the [Python trial](#battery-csv). Each row is a reading in arrival order. The chart cannot show time gaps or prove that the robot stayed connected.
+**Open the chart.** Download [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v2), open it in a browser, switch to English and choose `battery.csv`. Or use the [Python trial](#battery-csv). Each row is a reading in arrival order. The chart cannot show time gaps or prove that the robot stayed connected.
 
-**Xem biểu đồ.** Tải [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v1), mở bằng trình duyệt, nhấn **Chọn tệp CSV** và chọn `battery.csv`. Bạn cũng có thể dùng [bài thử Python](#battery-csv). Mỗi dòng là một số đo theo thứ tự nhận. Biểu đồ không cho biết thời gian giữa hai lần đo hay robot có duy trì kết nối hay không.
+**Xem biểu đồ.** Tải [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v2), mở bằng trình duyệt, nhấn **Chọn tệp CSV** và chọn `battery.csv`. Bạn cũng có thể dùng [bài thử Python](#battery-csv). Mỗi dòng là một số đo theo thứ tự nhận. Biểu đồ không cho biết thời gian giữa hai lần đo hay robot có duy trì kết nối hay không.
 
 | [BatteryState](https://github.com/ros2/common_interfaces/blob/humble/sensor_msgs/msg/BatteryState.msg) | CSV | Fleet |
 | --- | --- | --- |
