@@ -1,4 +1,5 @@
 """Exercise the public ROS handoff without ROS, credentials or outbound requests."""
+import hashlib
 import os
 import re
 import shutil
@@ -19,6 +20,11 @@ class RosGuide(unittest.TestCase):
         self.assertIn("e3c34c3400a5feadc2b70e0c689ce7a4dfdd4c2eb33913138c8e35d2f475a99c", trial)
         self.assertLess(trial.index("sha256sum -c -"), trial.index("unzip -q"))
         self.assertIn("ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=104", trial)
+        for name in ("examples/ros2_heartbeat.py", "tests/ros2_loopback.py"):
+            digest = hashlib.sha256((Path(__file__).resolve().parents[1] / name).read_bytes()).hexdigest()
+            self.assertIn(f"{digest} checked/{name} | sha256sum -c -", trial)
+            self.assertLess(trial.index(digest), trial.index("python checked/tests"))
+        self.assertLess(BLOCKS[1].index("checked/examples/ros2_heartbeat.py"), BLOCKS[1].index("read -rp"))
 
     def test_connect_after_trial(self):
         _, connect = BLOCKS
@@ -28,7 +34,7 @@ class RosGuide(unittest.TestCase):
             python.parent.mkdir(parents=True)
             python.write_text("""#!/bin/bash
 touch called
-[[ $1 == examples/ros2_heartbeat.py && $# == 4 && $ROS_DISTRO == humble ]] || exit 10
+[[ $1 == checked/examples/ros2_heartbeat.py && $# == 4 && $ROS_DISTRO == humble ]] || exit 10
 [[ $2 == --ros-args && $3 == -r && $4 == "/battery:=$EXPECTED_TOPIC" ]] || exit 12
 [[ $VNROBO_DEVICE_TOKEN == synthetic && $VNROBO_ROBOT_ID == 42 && -z $VNROBO_ORG_ID ]] || exit 11
 """)
@@ -38,7 +44,11 @@ touch called
             (kit / "SHA256SUMS").write_text(subprocess.check_output(
                 ["sha256sum", "setup.bash"], cwd=kit, text=True,
             ))
+            sender = kit / "checked/examples/ros2_heartbeat.py"
+            sender.parent.mkdir(parents=True)
+            source = Path(__file__).resolve().parents[1] / "examples/ros2_heartbeat.py"
             for robot, token, ok, tamper, topic in [
+                ("42", "synthetic", False, "sender", "/battery"),
                 ("42", "synthetic", True, False, "/amr_02/battery"),
                 ("42", "synthetic", False, False, "battery"),
                 ("42", "synthetic", False, False, "/a//battery"),
@@ -54,7 +64,10 @@ touch called
             ]:
                 with self.subTest(robot=robot, ok=ok, topic=topic):
                     command = connect.replace("battery_topic=/battery", f"battery_topic={topic}")
-                    if tamper:
+                    shutil.copyfile(source, sender)
+                    if tamper == "sender":
+                        sender.write_text("changed")
+                    elif tamper:
                         (kit / "setup.bash").write_text("exit 0\n")
                     called = kit / "called"
                     called.unlink(missing_ok=True)

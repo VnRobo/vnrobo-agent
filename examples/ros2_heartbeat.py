@@ -34,7 +34,12 @@ class VnRoboHeartbeatNode(Node):
         self.battery_sample = None
         self.fix = None
         self.max_age_ns = interval * 1_000_000_000
-        self.create_subscription(BatteryState, "/battery", self._on_battery, qos_profile_sensor_data)
+        self.battery_source = None
+        self.battery_labels = None
+        self.battery_blocked = False
+        self.battery_subscription = self.create_subscription(
+            BatteryState, "/battery", self._on_battery, qos_profile_sensor_data,
+        )
         fix_topic = self.get_parameter("fix_topic").value.strip()
         if fix_topic:
             self.create_subscription(NavSatFix, fix_topic, self._on_fix, qos_profile_sensor_data)
@@ -43,8 +48,38 @@ class VnRoboHeartbeatNode(Node):
         self._send_heartbeat()
         self.create_timer(float(interval), self._send_heartbeat)
 
+    def _block_battery(self):
+        self.battery_blocked = True
+        self.battery_sample = None
+        self.get_logger().warning(
+            "Battery source unclear or changed. Heartbeats continue without battery. "
+            "Check the topic and restart the sender.",
+        )
+
+    def _single_publisher(self):
+        if self.battery_blocked:
+            return False
+        # Query the resolved name so a ROS remap selects the same topic as the subscription.
+        publishers = self.get_publishers_info_by_topic(self.battery_subscription.topic_name)
+        if len(publishers) != 1 or publishers[0].topic_type != "sensor_msgs/msg/BatteryState":
+            self._block_battery()
+            return False
+        gid = bytes(publishers[0].endpoint_gid)
+        if not any(gid) or (self.battery_source is not None and gid != self.battery_source):
+            self._block_battery()
+            return False
+        self.battery_source = gid
+        return True
+
     def _on_battery(self, msg):
         self.battery_sample = None
+        if not self._single_publisher() or not msg.present:
+            return
+        labels = (msg.serial_number, msg.location, msg.header.frame_id)
+        if self.battery_labels is not None and self.battery_labels != labels:
+            self._block_battery()
+            return
+        self.battery_labels = labels
         if 0 <= msg.percentage <= 1:
             stamp = msg.header.stamp
             measured = stamp.sec * 1_000_000_000 + stamp.nanosec
@@ -67,7 +102,7 @@ class VnRoboHeartbeatNode(Node):
         if self.battery_sample is not None:
             measured, percentage = self.battery_sample
             self.battery_sample = None
-            if 0 <= now - measured <= self.max_age_ns:
+            if self._single_publisher() and 0 <= now - measured <= self.max_age_ns:
                 battery = percentage
         location = None
         if self.fix is not None:
