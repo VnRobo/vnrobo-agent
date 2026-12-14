@@ -1,13 +1,29 @@
 # Gửi heartbeat đầu tiên tới Fleet Monitor
 
-Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể gửi một tín hiệu từ máy tính Linux trước khi cài agent lên robot.
+Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể gửi một tín hiệu từ máy tính trước khi cài agent lên robot.
 
-**Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, hãy bắt đầu từ bước 1 trên máy Linux của bạn.
+**Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, thử gửi một lần bằng Python trên máy của bạn.
 
 - **Dùng ROS 2 Humble?** [Chạy ba kiểm thử trên máy và kết nối robot thử nghiệm](TRIAL.md#ros-2-humble).
 - **Vừa hoàn thành [bài thử Python](TRIAL.md#python)?** Ở lại thư mục vừa dùng. Chạy `.venv-vnrobo/bin/vnrobo-agent --version`. Nếu thấy `vnrobo-agent 0.1.2`, chuyển tới bước 2.
 - **Chưa có tài khoản?** [Thử trên máy](TRIAL.md#python) với hai số đo pin giả lập. Bài thử này không ghi dữ liệu lên Fleet.
 - **Bắt đầu từ đầu?** Làm lần lượt ba bước dưới đây.
+
+## Gửi một lần bằng Python trên Windows, macOS hoặc Linux
+
+Bạn đã có Python 3.8 trở lên? Không cần cài agent. [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu.
+
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/5124263fe1f01299c0f30830ac3d4c87f19835f7/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+
+SHA-256 `f69b6ebe6e785335d5d77dcf8acc823ba54c86340c7a37aa2569f0afe7ca0042`
+
+| Terminal | Xem SHA-256 | Gửi một lần |
+| --- | --- | --- |
+| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --vi` |
+| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi` |
+| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi` |
+
+Nhập ID hoặc URL robot, kiểm tra số rồi gõ `YES`. Tín hiệu sẽ ghi đè dữ liệu hiện tại của robot, vì vậy chỉ dùng robot thử. Dán token khi chương trình hỏi trong terminal riêng của bạn. Ký tự sẽ không hiện. Không nhập token vào lệnh, Colab hay tin nhắn. Mở liên kết chương trình in ra để kiểm tra thời gian heartbeat. Nếu chưa nhận xác nhận, kiểm tra Fleet trước khi thử lại. Muốn gửi định kỳ trên Linux, tiếp tục với bước 1.
 
 ## 1. Cài agent trên máy Linux
 

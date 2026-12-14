@@ -1,16 +1,32 @@
 # VnRobo Fleet Monitor for Python
 
-**Connecting a robot today?** Use the verified **0.1.2 wheel** below. The source on this branch and the 0.1.0 package on PyPI use an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
+**Connecting a robot today?** Send once with Python below or use the verified **0.1.2 wheel** for recurring reports. The source on this branch and the 0.1.0 package on PyPI use an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
 
 [Set up a robot](https://app.vnrobo.com/en/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)
 
-**No Linux machine?** [Try two heartbeats in Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) · [Thử trên trình duyệt](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb). Use a CPU runtime and simulated data. Keep real tokens out of notebooks. To connect later, start at step 1 on your own Linux machine.
+**No Linux machine?** [Try two heartbeats in Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) · [Thử trên trình duyệt](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb). Use a CPU runtime and simulated data. Keep real tokens out of notebooks. To connect later, try the single heartbeat below on your own computer.
 
 **[Try Fleet locally without an account or a robot](TRIAL.md)** · [Thử Fleet trên máy với Python hoặc ROS 2](TRIAL.md)
 
 [Check your battery CSV locally](TRIAL.md#battery-csv) · [Thử cảnh báo pin với tệp CSV trên máy](TRIAL.md#battery-csv)
 
 [Export ROS 2 battery readings to CSV](TRIAL.md#ros-2-to-csv) · [Xuất số đo pin ROS 2 để xem biểu đồ](TRIAL.md#ros-2-to-csv)
+
+## Send once with Python on Windows, macOS or Linux
+
+Have Python 3.8 or later? [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed.
+
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/5124263fe1f01299c0f30830ac3d4c87f19835f7/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+
+SHA-256 `f69b6ebe6e785335d5d77dcf8acc823ba54c86340c7a37aa2569f0afe7ca0042`
+
+| Terminal | Check SHA-256 | Send once |
+| --- | --- | --- |
+| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py` |
+| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py` |
+| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py` |
+
+Enter the robot ID or URL, check the number and type `YES`. This replaces current telemetry, so use only a test robot. Paste the token at the hidden prompt in your own terminal. Never put it in a command, notebook or message. Open the printed link to check the heartbeat time. If confirmation is missing, check Fleet before retrying. For recurring reports on Linux, continue with step 1.
 
 ## 1. Install and check the version
 
