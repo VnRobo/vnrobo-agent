@@ -89,6 +89,9 @@ class TrialTests(unittest.TestCase):
             self.assertEqual([c.kwargs["battery"] for c in agent.send_heartbeat.call_args_list],
                              expected if deliver else expected[:1])
             if readings and deliver:
+                self.assertIn("Low battery episodes / Đợt pin yếu: 1", output.getvalue())
+                self.assertIn("3–7 | min=0% | recovery / phục hồi=none yet", output.getvalue())
                 self.assertIn("critical=3 | warning=2 | normal=2", output.getvalue())
             else:
                 self.assertNotIn("critical=", output.getvalue())
+                self.assertNotIn("Low battery episodes", output.getvalue())
