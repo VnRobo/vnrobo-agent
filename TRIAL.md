@@ -73,6 +73,39 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 
 [Compare a stale reading in Fleet](https://app.vnrobo.com/en#fleet-sample) · [Thử đổi tuổi số đo trong Fleet](https://app.vnrobo.com/#fleet-sample)
 
+## ROS 2 to CSV
+
+**Have a ROS 2 battery topic?** Open a terminal with ROS 2 Humble and `sensor_msgs` on Linux. Use the same ROS domain as your publisher. Run the following in a new directory with system Python. No Fleet account, token or agent installation is required. The recorder subscribes to one topic and saves only whole percentages on this computer.
+
+**Đã có topic pin ROS 2?** Trên Linux, mở terminal có ROS 2 Humble và `sensor_msgs`. Dùng cùng ROS domain với nguồn phát. Chạy lệnh sau trong thư mục mới bằng Python hệ thống. Không cần tài khoản, token hay cài agent Fleet. Công cụ đọc một topic và chỉ lưu phần trăm pin nguyên trên máy.
+
+```bash
+(
+  set -e
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/6e7ccd10d651ec2d504ce5773f72306e729e2e64/examples/ros2_battery_csv.py -o ros2_battery_csv.py
+  printf '%s  %s\n' 576fa06394e793d5450c161c11d20a1fd6d1a08b93cbd62c98c359e28078c525 ros2_battery_csv.py | sha256sum -c -
+  python3 ros2_battery_csv.py battery.csv --topic /battery --count 10 --timeout 60
+)
+```
+
+**Open the chart.** Download [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v1), open it in a browser, switch to English and choose `battery.csv`. Or use the [Python trial](#battery-csv). Each row is a reading in arrival order. The chart cannot show time gaps or prove that the robot stayed connected.
+
+**Xem biểu đồ.** Tải [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v1), mở bằng trình duyệt, nhấn **Chọn tệp CSV** và chọn `battery.csv`. Bạn cũng có thể dùng [bài thử Python](#battery-csv). Mỗi dòng là một số đo theo thứ tự nhận. Biểu đồ không cho biết thời gian giữa hai lần đo hay robot có duy trì kết nối hay không.
+
+| [BatteryState](https://github.com/ros2/common_interfaces/blob/humble/sensor_msgs/msg/BatteryState.msg) | CSV | Fleet |
+| --- | --- | --- |
+| 0.09 | 9 | Critical · Khẩn cấp |
+| 0.10 | 10 | Warning · Cảnh báo |
+| 0.20 | 20 | Normal · Bình thường |
+
+**No file?** Check `ros2 topic info /battery`. Choose a topic for a single battery with type `sensor_msgs/msg/BatteryState`. Set `--count` to 1–200 and allow enough seconds for a slow publisher. If the timeout expires before the requested count, nothing is written. Use a new output name each time.
+
+**Chưa thấy tệp?** Kiểm tra `ros2 topic info /battery`. Chọn topic riêng cho một pin có kiểu `sensor_msgs/msg/BatteryState`. Đặt `--count` từ 1 đến 200 và tăng `--timeout` nếu nguồn phát chậm. Khi hết thời gian mà chưa đủ mẫu, chương trình không ghi tệp. Chọn tên tệp mới mỗi lần chạy.
+
+The recorder requires `present=true` and `percentage` in 0–1. It multiplies by 100 and rounds to the nearest integer, with ties rounded up. A zero timestamp uses arrival order. Other timestamps must increase, match the system clock and be at most 30 seconds old by default. Adjust `--max-age` in seconds if needed.
+
+Cần `present=true` và `percentage` từ 0 đến 1. Công cụ nhân với 100 rồi làm tròn về số nguyên gần nhất, đúng nửa thì làm tròn lên. Nếu dấu thời gian bằng 0, công cụ dùng thứ tự nhận. Các dấu thời gian khác phải tăng dần, không vượt quá thời gian hệ thống và mặc định không cũ quá 30 giây. Có thể chỉnh `--max-age` theo giây.
+
 ## ROS 2 Humble
 
 Use Ubuntu 22.04 with ROS 2 Humble, Python 3.10, venv, curl and unzip. Run this in an isolated ROS environment away from real robot topics. The test publishes synthetic battery and GPS data.

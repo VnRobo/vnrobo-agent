@@ -10,6 +10,8 @@
 
 [Check your battery CSV locally](TRIAL.md#battery-csv) · [Thử cảnh báo pin với tệp CSV trên máy](TRIAL.md#battery-csv)
 
+[Export ROS 2 battery readings to CSV](TRIAL.md#ros-2-to-csv) · [Xuất số đo pin ROS 2 để xem biểu đồ](TRIAL.md#ros-2-to-csv)
+
 ## 1. Install and check the version
 
 **Finished the [local Python trial](TRIAL.md#python)?** Stay in that directory and go to [step 2](#2-confirm-one-heartbeat). The trial already installed the wheel.
