@@ -28,7 +28,8 @@ class RosGuide(unittest.TestCase):
             python.parent.mkdir(parents=True)
             python.write_text("""#!/bin/bash
 touch called
-[[ $1 == examples/ros2_heartbeat.py && $# == 1 && $ROS_DISTRO == humble ]] || exit 10
+[[ $1 == examples/ros2_heartbeat.py && $# == 4 && $ROS_DISTRO == humble ]] || exit 10
+[[ $2 == --ros-args && $3 == -r && $4 == "/battery:=$EXPECTED_TOPIC" ]] || exit 12
 [[ $VNROBO_DEVICE_TOKEN == synthetic && $VNROBO_ROBOT_ID == 42 && -z $VNROBO_ORG_ID ]] || exit 11
 """)
             python.chmod(0o700)
@@ -37,24 +38,30 @@ touch called
             (kit / "SHA256SUMS").write_text(subprocess.check_output(
                 ["sha256sum", "setup.bash"], cwd=kit, text=True,
             ))
-            for robot, token, ok, tamper in [
-                ("42", "synthetic", True, False),
-                ("https://app.vnrobo.com/en/onboarding/robot?robot=42", "synthetic", True, False),
-                ("https://app.vnrobo.com/dashboard/robots/42", "synthetic", True, False),
-                ("https://example.org/dashboard/robots/42", "synthetic", False, False),
-                ("2147483648", "synthetic", False, False),
-                ("0", "synthetic", False, False),
-                ("42", "", False, False),
-                ("42", "synthetic", False, True),
+            for robot, token, ok, tamper, topic in [
+                ("42", "synthetic", True, False, "/amr_02/battery"),
+                ("42", "synthetic", False, False, "battery"),
+                ("42", "synthetic", False, False, "/a//battery"),
+                ("42", "synthetic", False, False, "/a/*"),
+                ("42", "synthetic", True, False, "/battery"),
+                ("https://app.vnrobo.com/en/onboarding/robot?robot=42", "synthetic", True, False, "/battery"),
+                ("https://app.vnrobo.com/dashboard/robots/42", "synthetic", True, False, "/battery"),
+                ("https://example.org/dashboard/robots/42", "synthetic", False, False, "/battery"),
+                ("2147483648", "synthetic", False, False, "/battery"),
+                ("0", "synthetic", False, False, "/battery"),
+                ("42", "", False, False, "/battery"),
+                ("42", "synthetic", False, True, "/battery"),
             ]:
-                with self.subTest(robot=robot, ok=ok):
+                with self.subTest(robot=robot, ok=ok, topic=topic):
+                    command = connect.replace("battery_topic=/battery", f"battery_topic={topic}")
                     if tamper:
                         (kit / "setup.bash").write_text("exit 0\n")
                     called = kit / "called"
                     called.unlink(missing_ok=True)
                     result = subprocess.run(
-                        ["bash", "-x", "-c", connect], cwd=tmp, text=True, timeout=5, check=False,
-                        env={"PATH": os.defpath, "VNROBO_ORG_ID": "old", "VNROBO_DEVICE_TOKEN": "old"},
+                        ["bash", "-x", "-c", command], cwd=tmp, text=True, timeout=5, check=False,
+                        env={"PATH": os.defpath, "EXPECTED_TOPIC": topic,
+                             "VNROBO_ORG_ID": "old", "VNROBO_DEVICE_TOKEN": "old"},
                         input=f"{robot}\n{token}\n", capture_output=True,
                     )
                     self.assertEqual(result.returncode == 0, ok)
