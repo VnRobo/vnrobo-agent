@@ -123,7 +123,7 @@ if not accepted:
     raise RuntimeError("Fleet Monitor did not confirm the heartbeat.")
 ```
 
-Accepted statuses are `online`, `offline` and `error`. Battery is a percentage from 0 to 100, sent as a whole number. Additional JSON-serializable data goes in `payload`. Call `agent.start()` and `agent.stop()` to send periodic status-only heartbeats from an existing program.
+Accepted statuses are `online`, `offline` and `error`. Battery is a percentage from 0 to 100, rounded to the nearest whole number with ties rounded up. Additional JSON-serializable data goes in `payload`. Call `agent.start()` and `agent.stop()` to send periodic status-only heartbeats from an existing program.
 
 ## Migrating from 0.1
 

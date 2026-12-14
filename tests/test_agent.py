@@ -72,6 +72,15 @@ class HeartbeatContract(unittest.TestCase):
             "payload": '{"mode": "sample"}',
         }, body)
 
+    def test_battery_matches_fleet_rounding(self):
+        agent = self.agent()
+        for value, expected in ((0, 0), (0.49999999999999994, 0), (0.5, 1), (9.5, 10),
+                                (19.5, 20), (72.5, 73), (99.5, 100), (100, 100)):
+            with self.subTest(value=value):
+                self.server.responses = [(200, b'{"success":true}')]
+                self.assertTrue(agent.send_heartbeat(battery=value))
+                self.assertEqual(self.server.seen[-1][2]["batteryLevel"], expected)
+
     def test_only_explicit_success_confirms_receipt_and_never_redirects(self):
         invalid_responses = [
             (301, b'{"success":true}'), (307, b'{"success":true}'),

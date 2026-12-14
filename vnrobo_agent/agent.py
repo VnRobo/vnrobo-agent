@@ -139,7 +139,9 @@ class VnRoboAgent:
         if battery is not None:
             if not math.isfinite(battery) or not 0 <= battery <= 100:
                 raise ValueError("battery must be a finite percentage between 0 and 100.")
-            body["batteryLevel"] = round(battery)
+            # Fleet uses Math.round for nonnegative percentages, including exact halves.
+            whole = math.floor(battery)
+            body["batteryLevel"] = whole + 1 if battery - whole >= 0.5 else whole
         if location is not None:
             body["latitude"] = str(location["lat"])
             body["longitude"] = str(location["lng"])
