@@ -126,22 +126,33 @@ Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, venv, curl và unzip. Bài t
   unzip -q fleet.zip -d fleet-test
   cd fleet-test
   sha256sum -c SHA256SUMS
+  mkdir -p checked/examples checked/tests
+  base=https://raw.githubusercontent.com/VnRobo/vnrobo-agent/8a0c3809dfc4f0f11c86eaafd3f3d740bb7d0b45
+  curl -fsS "$base/examples/ros2_heartbeat.py" -o checked/examples/ros2_heartbeat.py
+  curl -fsS "$base/tests/ros2_loopback.py" -o checked/tests/ros2_loopback.py
+  printf '%s  %s\n' 4d775cb843cbfad88f2e3e44236bd46fd71704260a2c73e68e23ac24e979a184 checked/examples/ros2_heartbeat.py | sha256sum -c -
+  printf '%s  %s\n' 011df15f02600011830a7b5ab27bc8d7342ab3f4ec43f4adf9c26f4574f977d5 checked/tests/ros2_loopback.py | sha256sum -c -
   source /opt/ros/humble/setup.bash
   python3 -m venv --system-site-packages .venv
   .venv/bin/python -m pip install ./vnrobo_agent-0.1.2-py3-none-any.whl
   ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=104 .venv/bin/python tests/ros2_loopback.py -v
+  ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=104 .venv/bin/python checked/tests/ros2_loopback.py -v
 )
 ```
 
-Expect three tests and a final `OK`. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
+Expect three tests for the ZIP and six for the updated sender, each group ending in `OK`. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
 
-Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
+Gói ZIP chạy ba kiểm thử, chương trình gửi mới chạy sáu kiểm thử. Mỗi nhóm phải kết thúc bằng `OK`. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
 
 ## Connect a test robot · Kết nối robot thử nghiệm
 
 **This step writes to Fleet.** [Set up a test robot](https://app.vnrobo.com/en/onboarding/robot) and stop other senders for that ID. The first heartbeat marks it online and replaces its latest telemetry. Run the block below from the same directory where you started the trial. It loads ROS again, since the trial used a subshell. Enter the numeric ID or full robot page URL, then the Device Token at the hidden prompt.
 
 **Bước này ghi dữ liệu lên Fleet.** [Thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot) và dừng các tiến trình khác đang gửi cho ID đó. Heartbeat đầu tiên chuyển robot sang trực tuyến và thay thế số đo gần nhất. Chạy khối lệnh dưới đây trong thư mục ban đầu, nơi có `fleet-test`. Lệnh nạp lại ROS vì bài thử chạy trong shell con. Nhập ID hoặc URL đầy đủ của trang robot, sau đó nhập Device Token tại lời nhắc ẩn.
+
+**Updating an existing installation?** Run the trial above in a new directory first. The connection command uses the verified sender in `checked/`. The sender inside the ZIP has no source check.
+
+**Đã cài trước đây?** Chạy lại bài thử trên trong thư mục mới. Lệnh kết nối dùng chương trình đã xác minh trong `checked/`. Bản nằm trong ZIP chưa kiểm tra nguồn pin.
 
 **Which battery?** The CSV recorder's `--topic` setting does not carry over. Check `ros2 topic info /battery` in your ROS shell. Use a dedicated `sensor_msgs/msg/BatteryState` topic with one publisher for this robot. If you recorded `--topic /amr_02/battery`, change the line below to `battery_topic=/amr_02/battery` before running. Keep the default only if `/battery` belongs to this robot.
 
@@ -154,6 +165,7 @@ Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận 
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   cd fleet-test || exit 1
   sha256sum -c SHA256SUMS || exit 1
+  printf '%s  %s\n' 4d775cb843cbfad88f2e3e44236bd46fd71704260a2c73e68e23ac24e979a184 checked/examples/ros2_heartbeat.py | sha256sum -c - || exit 1
   source /opt/ros/humble/setup.bash || exit 1
   battery_topic=/battery
   if ! [[ $battery_topic =~ ^(/[a-zA-Z_][a-zA-Z0-9_]*)+$ ]]; then
@@ -172,7 +184,7 @@ Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận 
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required / Thiếu token' >&2; exit 1; }
   export VNROBO_ROBOT_ID="$robot_id" VNROBO_DEVICE_TOKEN
-  exec .venv/bin/python examples/ros2_heartbeat.py --ros-args -r "/battery:=$battery_topic"
+  exec .venv/bin/python checked/examples/ros2_heartbeat.py --ros-args -r "/battery:=$battery_topic"
 )
 ```
 
@@ -183,3 +195,7 @@ Khi thấy `Fleet confirmed the first heartbeat`, kiểm tra [danh sách robot](
 The first heartbeat is sent before the node processes any battery messages. Wait for a fresh reading and the next heartbeat, then refresh the robot page. If the value is missing or unexpected, stop the sender and check the selected topic and timestamps.
 
 Node gửi heartbeat đầu tiên trước khi xử lý số đo pin. Chờ số đo mới và heartbeat tiếp theo rồi tải lại trang robot. Nếu thiếu số đo hoặc mức pin khác dự kiến, dừng lệnh gửi và kiểm tra lại topic cùng thời điểm đo.
+
+**Battery source unclear or changed** means the sender continues reporting online without a battery value. Stop it, check for a single publisher with consistent battery labels and restart. Only readings with `present=true` are used. Two batteries relayed with identical labels by one publisher still need separate topics.
+
+**Battery source unclear or changed** nghĩa là robot vẫn gửi trạng thái trực tuyến nhưng bỏ mức pin. Dừng lệnh, kiểm tra chỉ có một nguồn phát với nhãn pin nhất quán rồi chạy lại. Chỉ dùng số đo có `present=true`. Nếu một nguồn chuyển tiếp hai pin có cùng nhãn, cần tách topic riêng.
