@@ -86,6 +86,22 @@ class RosLoopback(unittest.TestCase):
         self.node._send_heartbeat()
         self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 50)
 
+    def test_namespaced_battery_ignores_default_topic(self):
+        self.start_node("-r", "/battery:=/amr_02/battery")
+        # Keep the receiver's global remap off the two simulated sensors.
+        publisher = rclpy.create_node("battery_fixture", use_global_arguments=False)
+        self.addCleanup(publisher.destroy_node)
+        other = publisher.create_publisher(BatteryState, "/battery", qos_profile_sensor_data)
+        selected = publisher.create_publisher(BatteryState, "/amr_02/battery", qos_profile_sensor_data)
+        self.spin_until(selected.get_subscription_count)
+        self.assertEqual(other.get_subscription_count(), 0)
+        other.publish(BatteryState(present=True, percentage=0.75))
+        selected.publish(BatteryState(present=True, percentage=0.09))
+        self.spin_until(lambda: self.node.battery_sample is not None)
+        self.node._send_heartbeat()
+        self.assertNotIn("batteryLevel", self.server.calls[0][2])
+        self.assertAlmostEqual(self.server.calls[-1][2]["batteryLevel"], 9, places=4)
+
     def test_sensor_delivery_and_ack(self):
         self.start_node("-p", "robot_id:=42", "-p", "interval:=2", "-p", "fix_topic:=/gps/fix")
         self.assertFalse(self.node.confirmed)
