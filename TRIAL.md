@@ -25,8 +25,8 @@ Trên Linux có Python 3, venv, curl và sha256sum, chạy khối lệnh sau. G�
   printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
   python3 -m venv .venv-vnrobo
   .venv-vnrobo/bin/python -m pip install "./$file"
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/14c9f96e696dad5d7a6155868b9568fda2b9296c/examples/local_trial.py -o local_trial.py
-  printf '%s  %s\n' 9bdf92599e810b7d0ac78c95900a23a174dd499fc2702756b56acb00be6cecec local_trial.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/a6299cc982df098be27a38dac4be464bff09d272/examples/local_trial.py -o local_trial.py
+  printf '%s  %s\n' c591d111c9a062aff92684c72ffa678e535437e42b795cb4852c48fbd72e9980 local_trial.py | sha256sum -c -
   .venv-vnrobo/bin/python -I local_trial.py
 )
 ```
@@ -42,6 +42,36 @@ Local check passed. No Fleet record was created.
 The receiver checks both samples. This verifies the installed agent locally. Keep this directory and virtual environment. To send your first reading to a test robot, go straight to [Confirm one heartbeat](README.md#2-confirm-one-heartbeat).
 
 Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và token của bạn, giữ nguyên thư mục vừa dùng và làm theo [hướng dẫn gửi heartbeat đầu tiên](BAT-DAU.md).
+
+## Battery CSV
+
+**Which readings would raise an alert?** After the Python trial above, try these four battery percentages in the same directory. Predict what happens at 10% before you run the command.
+
+**Số đo nào sẽ tạo cảnh báo?** Sau bài Python ở trên, thử bốn mức pin sau trong cùng thư mục. Hãy dự đoán điều gì xảy ra đúng ở mức 10% trước khi chạy.
+
+```bash
+(
+  set -e
+  sample=$(mktemp)
+  trap 'rm -f "$sample"' EXIT
+  printf '%s\n' batteryLevel 20 10 9 45 > "$sample"
+  .venv-vnrobo/bin/python -I local_trial.py --csv "$sample"
+)
+```
+
+| Battery · Pin | 20% | 10% | 9% | 45% |
+| --- | --- | --- | --- | --- |
+| Fresh reading · Số đo mới | normal | warning | critical | normal |
+
+**Try your data.** Save a UTF-8 CSV with just the header `batteryLevel` and one whole percentage per line (0–100, no % sign). Use 1–200 rows and at most 8192 bytes. The trial checks the entire file first. It sends each value to the local receiver in order, prints the readings in your terminal and counts rows by severity. It treats every reading as fresh and online. It does not model connection loss or count distinct incidents. No upload or Fleet token is needed.
+
+**Thử dữ liệu của bạn.** Lưu tệp CSV UTF-8 chỉ có tiêu đề `batteryLevel` và mỗi dòng một phần trăm pin nguyên từ 0 đến 100, bỏ dấu %. Dùng 1–200 dòng dữ liệu, tối đa 8192 byte. Chương trình kiểm tra cả tệp trước khi gửi từng số đo theo thứ tự đến máy nhận cục bộ. Terminal hiện từng giá trị và tổng số dòng ở mỗi mức. Mỗi dòng được coi là tín hiệu mới của robot trực tuyến. Bài này không mô phỏng mất kết nối hay đếm số sự cố riêng biệt. Không cần tải tệp lên hoặc dùng token Fleet.
+
+```bash
+.venv-vnrobo/bin/python -I local_trial.py --csv battery.csv
+```
+
+[Compare a stale reading in Fleet](https://app.vnrobo.com/en#fleet-sample) · [Thử đổi tuổi số đo trong Fleet](https://app.vnrobo.com/#fleet-sample)
 
 ## ROS 2 Humble
 

@@ -8,6 +8,8 @@
 
 **[Try Fleet locally without an account or a robot](TRIAL.md)** · [Thử Fleet trên máy với Python hoặc ROS 2](TRIAL.md)
 
+[Check your battery CSV locally](TRIAL.md#battery-csv) · [Thử cảnh báo pin với tệp CSV trên máy](TRIAL.md#battery-csv)
+
 ## 1. Install and check the version
 
 **Finished the [local Python trial](TRIAL.md#python)?** Stay in that directory and go to [step 2](#2-confirm-one-heartbeat). The trial already installed the wheel.
