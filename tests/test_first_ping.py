@@ -40,11 +40,11 @@ class FirstPing(unittest.TestCase):
                       "https://app.vnrobo.com/dashboard/robots/42?x=1", "42/"]:
             self.assertIsNone(parse(value))
 
-    def invoke(self, vi=False):
+    def invoke(self, vi=False, battery=False):
         out = io.StringIO()
         with redirect_stdout(out):
             try:
-                PING["main"](vi)
+                PING["main"](vi, battery)
             except SystemExit as exc:
                 return out.getvalue() + str(exc)
         return out.getvalue()
@@ -56,6 +56,42 @@ class FirstPing(unittest.TestCase):
             "POST", "/api/robots/42/heartbeat", b'{"status":"online"}',
             {"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
         self.conn.close.assert_called_once()
+
+    def test_battery(self):
+        for value, vi in [(0, False), (9, True), (73, False), (100, True)]:
+            with self.subTest(value=value):
+                self.conn.reset_mock()
+                self.input.side_effect = ["42", str(value), "YES"]
+                output = self.invoke(vi, battery=True)
+                self.assertIn(("Mức pin thử" if vi else "Test battery") + f": {value}%", output)
+                self.assertIn(f"{value}% " + ("trong Fleet" if vi else "in Fleet"), output)
+                self.conn.request.assert_called_once()
+                data = json.loads(self.conn.request.call_args.args[2])
+                self.assertEqual(data, {"status": "online", "batteryLevel": value})
+                self.assertIs(type(data["batteryLevel"]), int)
+
+    def test_invalid_battery_stops_before_confirmation(self):
+        for value in ["", " ", "-1", "101", "1.5", "73%", "9e1", "0" * 10000]:
+            self.input.side_effect = ["42", value]
+            self.assertIn("Nothing sent", self.invoke(battery=True))
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_cancel_battery_preview(self):
+        self.input.side_effect = ["42", "73", "no"]
+        output = self.invoke(True, battery=True)
+        self.assertIn("Mức pin thử: 73%", output)
+        self.assertIn("Đã hủy", output)
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_unconfirmed_battery(self):
+        self.input.side_effect = ["42", "73", "YES"]
+        self.response.status = 500
+        output = self.invoke(battery=True)
+        self.assertIn("Unconfirmed", output)
+        self.assertNotIn("73% in Fleet", output)
+        self.conn.request.assert_called_once()
 
     def test_vi(self):
         self.assertIn("https://app.vnrobo.com/dashboard/robots/42", self.invoke(True))
