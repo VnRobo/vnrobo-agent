@@ -52,8 +52,10 @@ class FirstPing(unittest.TestCase):
     def test_post_once(self):
         self.assertIn("/en/dashboard/robots/42", self.invoke())
         self.https.assert_called_once_with("app.vnrobo.com", timeout=10)
+        body = self.conn.request.call_args.args[2]
+        self.assertEqual(json.loads(body), {"status": "online", "payload": '{"source":"first_ping.py"}'})
         self.conn.request.assert_called_once_with(
-            "POST", "/api/robots/42/heartbeat", b'{"status":"online"}',
+            "POST", "/api/robots/42/heartbeat", body,
             {"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
         self.conn.close.assert_called_once()
 
@@ -67,7 +69,9 @@ class FirstPing(unittest.TestCase):
                 self.assertIn(f"{value}% " + ("trong Fleet" if vi else "in Fleet"), output)
                 self.conn.request.assert_called_once()
                 data = json.loads(self.conn.request.call_args.args[2])
-                self.assertEqual(data, {"status": "online", "batteryLevel": value})
+                self.assertEqual(data, {
+                    "status": "online", "payload": '{"source":"first_ping.py"}', "batteryLevel": value,
+                })
                 self.assertIs(type(data["batteryLevel"]), int)
 
     def test_invalid_battery_stops_before_confirmation(self):
