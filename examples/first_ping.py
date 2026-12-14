@@ -23,7 +23,8 @@ def robot_number(value):
 
 
 def send(robot, token, battery=None):
-    payload = {"status": "online"}
+    # Fleet excludes this exact marker when measuring activity outside test tools.
+    payload = {"status": "online", "payload": '{"source":"first_ping.py"}'}
     if battery is not None:
         payload["batteryLevel"] = battery
     body = json.dumps(payload, separators=(",", ":")).encode()
