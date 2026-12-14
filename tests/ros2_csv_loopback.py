@@ -47,6 +47,20 @@ def main():
             assert target.read_text() == expected
             refuse = subprocess.run(cmd, check=False, capture_output=True, timeout=5)
             assert refuse.returncode == 2 and target.read_text() == expected
+            other = node.create_publisher(BatteryState, topic, qos_profile_sensor_data)
+            mixed = Path(folder) / "mixed.csv"
+            args = [sys.executable, str(SCRIPT), str(mixed), "--topic", topic, "--count", "2", "--timeout", "8"]
+            with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as child:
+                end = time.monotonic() + 6
+                while not (publisher.get_subscription_count() and other.get_subscription_count()):
+                    assert time.monotonic() < end and child.poll() is None
+                    time.sleep(0.05)
+                time.sleep(0.4)
+                publisher.publish(BatteryState(percentage=0.75, present=True))
+                other.publish(BatteryState(percentage=0.09, present=True))
+                out, err = child.communicate(timeout=10)
+                assert not mixed.exists(), mixed.read_text()
+                assert child.returncode == 1 and "single battery" in err and not out, err
             print(expected, end="")
     finally:
         node.destroy_node()
