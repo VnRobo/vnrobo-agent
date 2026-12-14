@@ -139,6 +139,10 @@ Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận 
 
 **Bước này ghi dữ liệu lên Fleet.** [Thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot) và dừng các tiến trình khác đang gửi cho ID đó. Heartbeat đầu tiên chuyển robot sang trực tuyến và thay thế số đo gần nhất. Chạy khối lệnh dưới đây trong thư mục ban đầu, nơi có `fleet-test`. Lệnh nạp lại ROS vì bài thử chạy trong shell con. Nhập ID hoặc URL đầy đủ của trang robot, sau đó nhập Device Token tại lời nhắc ẩn.
 
+**Which battery?** The CSV recorder's `--topic` setting does not carry over. Check `ros2 topic info /battery` in your ROS shell. Use a dedicated `sensor_msgs/msg/BatteryState` topic with one publisher for this robot. If you recorded `--topic /amr_02/battery`, change the line below to `battery_topic=/amr_02/battery` before running. Keep the default only if `/battery` belongs to this robot.
+
+**Pin của robot nào?** Lệnh kết nối không lưu lựa chọn `--topic` từ bước CSV. Trong terminal đã nạp ROS, kiểm tra `ros2 topic info /battery`. Chọn topic `sensor_msgs/msg/BatteryState` riêng, chỉ có một nguồn phát của robot này. Nếu đã dùng `--topic /amr_02/battery`, sửa dòng bên dưới thành `battery_topic=/amr_02/battery` trước khi chạy. Chỉ giữ mặc định nếu `/battery` thuộc robot này.
+
 ```bash
 (
   set +x
@@ -147,6 +151,11 @@ Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận 
   cd fleet-test || exit 1
   sha256sum -c SHA256SUMS || exit 1
   source /opt/ros/humble/setup.bash || exit 1
+  battery_topic=/battery
+  if ! [[ $battery_topic =~ ^(/[a-zA-Z_][a-zA-Z0-9_]*)+$ ]]; then
+    echo 'Use an absolute topic name / Cần tên topic tuyệt đối' >&2
+    exit 2
+  fi
   read -rp 'Robot ID or URL: ' robot_id || exit 1
   if [[ $robot_id =~ ^https://app[.]vnrobo[.]com/(en/)?(onboarding/robot[?]robot=|dashboard/robots/)([0-9]+)$ ]]; then
     robot_id=${BASH_REMATCH[3]}
@@ -159,10 +168,14 @@ Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận 
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required / Thiếu token' >&2; exit 1; }
   export VNROBO_ROBOT_ID="$robot_id" VNROBO_DEVICE_TOKEN
-  exec .venv/bin/python examples/ros2_heartbeat.py
+  exec .venv/bin/python examples/ros2_heartbeat.py --ros-args -r "/battery:=$battery_topic"
 )
 ```
 
 After `Fleet confirmed the first heartbeat`, check the [robot list](https://app.vnrobo.com/en/dashboard/robots). The node reports every 30 seconds. Press Ctrl+C to stop. If confirmation is missing, check Fleet before trying again.
 
 Khi thấy `Fleet confirmed the first heartbeat`, kiểm tra [danh sách robot](https://app.vnrobo.com/dashboard/robots). Node gửi mỗi 30 giây. Nhấn Ctrl+C để dừng. Nếu chưa thấy xác nhận, kiểm tra Fleet trước khi thử lại.
+
+The first heartbeat is sent before the node processes any battery messages. Wait for a fresh reading and the next heartbeat, then refresh the robot page. If the value is missing or unexpected, stop the sender and check the selected topic and timestamps.
+
+Node gửi heartbeat đầu tiên trước khi xử lý số đo pin. Chờ số đo mới và heartbeat tiếp theo rồi tải lại trang robot. Nếu thiếu số đo hoặc mức pin khác dự kiến, dừng lệnh gửi và kiểm tra lại topic cùng thời điểm đo.
