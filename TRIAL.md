@@ -25,8 +25,8 @@ Trên Linux có Python 3, venv, curl và sha256sum, chạy khối lệnh sau. G�
   printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
   python3 -m venv .venv-vnrobo
   .venv-vnrobo/bin/python -m pip install "./$file"
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/5b48c01bd7057a4332faa29e976af406f0e6bbb2/examples/local_trial.py -o local_trial.py
-  printf '%s  %s\n' 3e2c0325d1bd12b92eabc04a559de00e58230072736f15bfb4f6b8d6fc30745e local_trial.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/a6299cc982df098be27a38dac4be464bff09d272/examples/local_trial.py -o local_trial.py
+  printf '%s  %s\n' c591d111c9a062aff92684c72ffa678e535437e42b795cb4852c48fbd72e9980 local_trial.py | sha256sum -c -
   .venv-vnrobo/bin/python -I local_trial.py
 )
 ```
