@@ -82,8 +82,8 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 ```bash
 (
   set -e
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/6e7ccd10d651ec2d504ce5773f72306e729e2e64/examples/ros2_battery_csv.py -o ros2_battery_csv.py
-  printf '%s  %s\n' 576fa06394e793d5450c161c11d20a1fd6d1a08b93cbd62c98c359e28078c525 ros2_battery_csv.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/55aa119a634cdb3331fd8ee3712df5f2c9e59645/examples/ros2_battery_csv.py -o ros2_battery_csv.py
+  printf '%s  %s\n' de3e3f1bce254f337924e08c040c1622c7bf4218aec1766875e2469741686330 ros2_battery_csv.py | sha256sum -c -
   python3 ros2_battery_csv.py battery.csv --topic /battery --count 10 --timeout 60
 )
 ```
@@ -97,6 +97,10 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 | 0.09 | 9 | Critical · Khẩn cấp |
 | 0.10 | 10 | Warning · Cảnh báo |
 | 0.20 | 20 | Normal · Bình thường |
+
+**Cannot verify a single battery?** Check `ros2 topic info /battery` for exactly one publisher. If robots share a topic, use a dedicated one such as `--topic /amr_02/battery`. Restart the capture if the publisher restarts or the serial number, location or frame changes. The recorder checks visible publishers and labels in memory. It cannot distinguish two batteries relayed by one publisher with identical labels. Use a separate topic per battery.
+
+**Không xác định được một nguồn pin?** Chạy `ros2 topic info /battery` và kiểm tra chỉ có một nguồn phát. Nếu nhiều robot dùng chung topic, chọn topic riêng như `--topic /amr_02/battery`. Thu lại từ đầu nếu nguồn phát khởi động lại hoặc số sê-ri, vị trí hay hệ tọa độ thay đổi. Công cụ chỉ kiểm tra nguồn phát ROS nhìn thấy và đối chiếu nhãn trong bộ nhớ. Nếu một nguồn phát chuyển tiếp hai pin có cùng nhãn, hãy tách topic vì công cụ không phân biệt được hai pin đó.
 
 **No file?** Check `ros2 topic info /battery`. Choose a topic for a single battery with type `sensor_msgs/msg/BatteryState`. Set `--count` to 1–200 and allow enough seconds for a slow publisher. If the timeout expires before the requested count, nothing is written. Use a new output name each time.
 
