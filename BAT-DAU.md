@@ -13,15 +13,17 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 Bạn đã có Python 3.8 trở lên? Không cần cài agent. [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/5124263fe1f01299c0f30830ac3d4c87f19835f7/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/4401ab2841fa5ad383e3bc2d1e603705e89b564f/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
 
-SHA-256 `f69b6ebe6e785335d5d77dcf8acc823ba54c86340c7a37aa2569f0afe7ca0042`
+SHA-256 `7d01caf8dedf302c4f1a8d323b7d3173f73e633c1b722aaf4356917e6b258f51`
 
 | Terminal | Xem SHA-256 | Gửi một lần |
 | --- | --- | --- |
 | Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --vi` |
 | macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi` |
 | Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi` |
+
+**Muốn xem mức pin trên Fleet?** Thêm `--battery` vào lệnh ở cột cuối. Chạy `py -3 -I first_ping.py --vi --battery` trên Windows hoặc `python3 -I first_ping.py --vi --battery` trên macOS và Linux. Sau ID robot, nhập một số nguyên từ 0 đến 100, chẳng hạn `73`. Kiểm tra mức pin trước khi xác nhận. Mở liên kết chương trình in ra và tìm mức pin 73% trên robot thử. Lệnh mặc định sẽ xóa mức pin hiện tại.
 
 Nhập ID hoặc URL robot, kiểm tra số rồi gõ `YES`. Tín hiệu sẽ ghi đè dữ liệu hiện tại của robot, vì vậy chỉ dùng robot thử. Dán token khi chương trình hỏi trong terminal riêng của bạn. Ký tự sẽ không hiện. Không nhập token vào lệnh, Colab hay tin nhắn. Mở liên kết chương trình in ra để kiểm tra thời gian heartbeat. Nếu chưa nhận xác nhận, kiểm tra Fleet trước khi thử lại. Muốn gửi định kỳ trên Linux, tiếp tục với bước 1.
 
