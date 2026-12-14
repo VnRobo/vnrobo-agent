@@ -8,6 +8,10 @@
 
 **[Try Fleet locally without an account or a robot](TRIAL.md)** · [Thử Fleet trên máy với Python hoặc ROS 2](TRIAL.md)
 
+[Check your battery CSV locally](TRIAL.md#battery-csv) · [Thử cảnh báo pin với tệp CSV trên máy](TRIAL.md#battery-csv)
+
+[Export ROS 2 battery readings to CSV](TRIAL.md#ros-2-to-csv) · [Xuất số đo pin ROS 2 để xem biểu đồ](TRIAL.md#ros-2-to-csv)
+
 ## 1. Install and check the version
 
 **Finished the [local Python trial](TRIAL.md#python)?** Stay in that directory and go to [step 2](#2-confirm-one-heartbeat). The trial already installed the wheel.
@@ -34,7 +38,7 @@ Continue only if the checksum passes and the last line reads `vnrobo-agent 0.1.2
 2. After creation, keep **API Integration** open. For robot 42 the address ends in `/onboarding/robot?robot=42`. Closed the tab? Open the same robot from the [robot list](https://app.vnrobo.com/en/dashboard/robots). Its detail URL ends in `/dashboard/robots/42`. Use your own robot ID.
 3. Under **Device access**, a workspace administrator selects **Create device token**. Save it securely when shown. You can only see it once. If you already have a token, use the saved one. Replacing it invalidates the old token immediately.
 
-Run the entire block below in the directory with your virtual environment. At the first prompt, type the numeric ID or paste the full setup or detail URL from the address bar. The command extracts the ID locally. At the second prompt, paste the token and press Enter. Input is hidden. Keep the token out of URLs, commands and support messages. After confirmation, press Enter to finish or type `start` and press Enter to keep reporting.
+Run the entire block below in the directory with your virtual environment. At the first prompt, type the numeric ID or paste the full setup or detail URL from the address bar. The command extracts the ID locally. At the second prompt, paste the token and press Enter. Input is hidden. Keep the token out of URLs, commands and support messages. After confirmation, press Enter to finish, type `sample` to record a simulated battery reading or `start` to keep reporting.
 
 ```bash
 (
@@ -55,8 +59,19 @@ Run the entire block below in the directory with your virtual environment. At th
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required.' >&2; exit 1; }
   VNROBO_DEVICE_TOKEN="$VNROBO_DEVICE_TOKEN" "$agent" ping --robot-id="$robot_id" || exit 1
+  printf 'Open robot · https://app.vnrobo.com/en/dashboard/robots/%s\n' "$robot_id" >&2
   [[ -t 0 && -t 2 ]] || exit 0
-  IFS= read -r -t 30 -p 'Type start within 30s to report every minute, or Enter to finish: ' choice || { printf '\n' >&2; exit 0; }
+  IFS= read -r -t 30 -p 'Within 30s: Enter to stop, sample to write simulated 75% battery to Fleet, start to report every minute: ' choice || { printf '\n' >&2; exit 0; }
+  if [[ $choice == sample ]]; then
+    export VNROBO_DEVICE_TOKEN VNROBO_ROBOT_ID="$robot_id"
+    exec .venv-vnrobo/bin/python -I -c '
+from vnrobo_agent import VnRoboAgent
+agent = VnRoboAgent()
+if not agent.send_heartbeat(battery=75):
+    raise SystemExit("Battery unconfirmed. Check Fleet before retrying.")
+print("Fleet confirmed simulated battery 75% for robot", agent.robot_id)
+'
+  fi
   [ "$choice" = start ] || exit 0
   printf '%s\n' 'Next heartbeat in 60 seconds. Press Ctrl+C to stop.' >&2
   sleep 60 || exit 1
@@ -65,7 +80,7 @@ Run the entire block below in the directory with your virtual environment. At th
 )
 ```
 
-For robot 42, expect `Heartbeat confirmed for robot 42.` On the setup page, select **Check heartbeat**. On the detail page, reload and check the latest heartbeat time. The token entered above leaves scope when the subshell exits.
+For robot 42, expect `Heartbeat confirmed for robot 42.` Open the link printed after confirmation to check the latest heartbeat time for that robot. If you are still on the setup page, select **Check heartbeat**. The token entered above leaves scope when the subshell exits.
 
 | Result | What to check |
 | --- | --- |
@@ -78,7 +93,9 @@ For robot 42, expect `Heartbeat confirmed for robot 42.` On the setup page, sele
 
 After a successful ping, the terminal waits up to 30 seconds for your choice. Pressing Enter, waiting or running with piped input ends the test after one heartbeat.
 
-To keep the same test robot online, type `start` and press Enter at that prompt. Leave the terminal open. The next heartbeat goes out after 60 seconds, then once a minute. Reload the robot details to check that the timestamp advances. Stop with Ctrl+C. Use one sender per robot. For ROS 2 setup, see the [Fleet guide](https://vnrobo.com/en/docs).
+**See a battery reading in Fleet.** Only on a dedicated test robot, type `sample` and press Enter to send another heartbeat with a simulated 75% battery level and exit. Follow the terminal link or find the robot in the [robot list](https://app.vnrobo.com/en/dashboard/robots). Reload the detail page if it was already open. Expect 75% unless a newer reading arrived. The next heartbeat without a battery reading clears the current level.
+
+To keep the same test robot online, type `start` and press Enter at that prompt. Leave the terminal open. The next heartbeat goes out after 60 seconds, then once a minute. Reload the robot details to check that the timestamp advances. Stop with Ctrl+C. Use one sender per robot. For ROS 2, [try the Humble kit and connect a test robot](TRIAL.md#ros-2-humble).
 
 ## 4. Run the examples with the installed wheel
 

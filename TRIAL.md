@@ -25,8 +25,8 @@ Trên Linux có Python 3, venv, curl và sha256sum, chạy khối lệnh sau. G�
   printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
   python3 -m venv .venv-vnrobo
   .venv-vnrobo/bin/python -m pip install "./$file"
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/14c9f96e696dad5d7a6155868b9568fda2b9296c/examples/local_trial.py -o local_trial.py
-  printf '%s  %s\n' 9bdf92599e810b7d0ac78c95900a23a174dd499fc2702756b56acb00be6cecec local_trial.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/a6299cc982df098be27a38dac4be464bff09d272/examples/local_trial.py -o local_trial.py
+  printf '%s  %s\n' c591d111c9a062aff92684c72ffa678e535437e42b795cb4852c48fbd72e9980 local_trial.py | sha256sum -c -
   .venv-vnrobo/bin/python -I local_trial.py
 )
 ```
@@ -43,6 +43,69 @@ The receiver checks both samples. This verifies the installed agent locally. Kee
 
 Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và token của bạn, giữ nguyên thư mục vừa dùng và làm theo [hướng dẫn gửi heartbeat đầu tiên](BAT-DAU.md).
 
+## Battery CSV
+
+**Which readings would raise an alert?** After the Python trial above, try these four battery percentages in the same directory. Predict what happens at 10% before you run the command.
+
+**Số đo nào sẽ tạo cảnh báo?** Sau bài Python ở trên, thử bốn mức pin sau trong cùng thư mục. Hãy dự đoán điều gì xảy ra đúng ở mức 10% trước khi chạy.
+
+```bash
+(
+  set -e
+  sample=$(mktemp)
+  trap 'rm -f "$sample"' EXIT
+  printf '%s\n' batteryLevel 20 10 9 45 > "$sample"
+  .venv-vnrobo/bin/python -I local_trial.py --csv "$sample"
+)
+```
+
+| Battery · Pin | 20% | 10% | 9% | 45% |
+| --- | --- | --- | --- | --- |
+| Fresh reading · Số đo mới | normal | warning | critical | normal |
+
+**Try your data.** Save a UTF-8 CSV with just the header `batteryLevel` and one whole percentage per line (0–100, no % sign). Use 1–200 rows and at most 8192 bytes. The trial checks the entire file first. It sends each value to the local receiver in order, prints the readings in your terminal and counts rows by severity. It treats every reading as fresh and online. It does not model connection loss or count distinct incidents. No upload or Fleet token is needed.
+
+**Thử dữ liệu của bạn.** Lưu tệp CSV UTF-8 chỉ có tiêu đề `batteryLevel` và mỗi dòng một phần trăm pin nguyên từ 0 đến 100, bỏ dấu %. Dùng 1–200 dòng dữ liệu, tối đa 8192 byte. Chương trình kiểm tra cả tệp trước khi gửi từng số đo theo thứ tự đến máy nhận cục bộ. Terminal hiện từng giá trị và tổng số dòng ở mỗi mức. Mỗi dòng được coi là tín hiệu mới của robot trực tuyến. Bài này không mô phỏng mất kết nối hay đếm số sự cố riêng biệt. Không cần tải tệp lên hoặc dùng token Fleet.
+
+```bash
+.venv-vnrobo/bin/python -I local_trial.py --csv battery.csv
+```
+
+[Compare a stale reading in Fleet](https://app.vnrobo.com/en#fleet-sample) · [Thử đổi tuổi số đo trong Fleet](https://app.vnrobo.com/#fleet-sample)
+
+## ROS 2 to CSV
+
+**Have a ROS 2 battery topic?** Open a terminal with ROS 2 Humble and `sensor_msgs` on Linux. Use the same ROS domain as your publisher. Run the following in a new directory with system Python. No Fleet account, token or agent installation is required. The recorder subscribes to one topic and saves only whole percentages on this computer.
+
+**Đã có topic pin ROS 2?** Trên Linux, mở terminal có ROS 2 Humble và `sensor_msgs`. Dùng cùng ROS domain với nguồn phát. Chạy lệnh sau trong thư mục mới bằng Python hệ thống. Không cần tài khoản, token hay cài agent Fleet. Công cụ đọc một topic và chỉ lưu phần trăm pin nguyên trên máy.
+
+```bash
+(
+  set -e
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/6e7ccd10d651ec2d504ce5773f72306e729e2e64/examples/ros2_battery_csv.py -o ros2_battery_csv.py
+  printf '%s  %s\n' 576fa06394e793d5450c161c11d20a1fd6d1a08b93cbd62c98c359e28078c525 ros2_battery_csv.py | sha256sum -c -
+  python3 ros2_battery_csv.py battery.csv --topic /battery --count 10 --timeout 60
+)
+```
+
+**Open the chart.** Download [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v1), open it in a browser, switch to English and choose `battery.csv`. Or use the [Python trial](#battery-csv). Each row is a reading in arrival order. The chart cannot show time gaps or prove that the robot stayed connected.
+
+**Xem biểu đồ.** Tải [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v1), mở bằng trình duyệt, nhấn **Chọn tệp CSV** và chọn `battery.csv`. Bạn cũng có thể dùng [bài thử Python](#battery-csv). Mỗi dòng là một số đo theo thứ tự nhận. Biểu đồ không cho biết thời gian giữa hai lần đo hay robot có duy trì kết nối hay không.
+
+| [BatteryState](https://github.com/ros2/common_interfaces/blob/humble/sensor_msgs/msg/BatteryState.msg) | CSV | Fleet |
+| --- | --- | --- |
+| 0.09 | 9 | Critical · Khẩn cấp |
+| 0.10 | 10 | Warning · Cảnh báo |
+| 0.20 | 20 | Normal · Bình thường |
+
+**No file?** Check `ros2 topic info /battery`. Choose a topic for a single battery with type `sensor_msgs/msg/BatteryState`. Set `--count` to 1–200 and allow enough seconds for a slow publisher. If the timeout expires before the requested count, nothing is written. Use a new output name each time.
+
+**Chưa thấy tệp?** Kiểm tra `ros2 topic info /battery`. Chọn topic riêng cho một pin có kiểu `sensor_msgs/msg/BatteryState`. Đặt `--count` từ 1 đến 200 và tăng `--timeout` nếu nguồn phát chậm. Khi hết thời gian mà chưa đủ mẫu, chương trình không ghi tệp. Chọn tên tệp mới mỗi lần chạy.
+
+The recorder requires `present=true` and `percentage` in 0–1. It multiplies by 100 and rounds to the nearest integer, with ties rounded up. A zero timestamp uses arrival order. Other timestamps must increase, match the system clock and be at most 30 seconds old by default. Adjust `--max-age` in seconds if needed.
+
+Cần `present=true` và `percentage` từ 0 đến 1. Công cụ nhân với 100 rồi làm tròn về số nguyên gần nhất, đúng nửa thì làm tròn lên. Nếu dấu thời gian bằng 0, công cụ dùng thứ tự nhận. Các dấu thời gian khác phải tăng dần, không vượt quá thời gian hệ thống và mặc định không cũ quá 30 giây. Có thể chỉnh `--max-age` theo giây.
+
 ## ROS 2 Humble
 
 Use Ubuntu 22.04 with ROS 2 Humble, Python 3.10, venv, curl and unzip. Run this in an isolated ROS environment away from real robot topics. The test publishes synthetic battery and GPS data.
@@ -53,8 +116,9 @@ Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, venv, curl và unzip. Bài t
 (
   set -e
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
-  curl -fsS https://app.vnrobo.com/downloads/vnrobo-ros2-humble-1.zip -o fleet.zip
-  printf '%s  %s\n' d60edf871956a87cd3be935d542a630199c2ff3d5b258c681cad82c41319cf1c fleet.zip | sha256sum -c -
+  curl -fsS https://app.vnrobo.com/downloads/vnrobo-ros2-humble-2.zip -o fleet.zip
+  printf '%s  %s\n' e3c34c3400a5feadc2b70e0c689ce7a4dfdd4c2eb33913138c8e35d2f475a99c fleet.zip | sha256sum -c -
+  mkdir fleet-test
   unzip -q fleet.zip -d fleet-test
   cd fleet-test
   sha256sum -c SHA256SUMS
@@ -65,8 +129,53 @@ Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, venv, curl và unzip. Bài t
 )
 ```
 
-Expect two tests and a final `OK`. The receiver deliberately leaves the first heartbeat unconfirmed. The initial warning is expected. To connect a test robot, open `fleet-test/README.en.md`.
+Expect three tests and a final `OK`. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
 
-Kết quả đúng là hai kiểm thử và dòng `OK` cuối cùng. Máy nhận chủ động không xác nhận heartbeat đầu tiên, nên bạn sẽ thấy cảnh báo lúc bắt đầu. Muốn kết nối robot thử nghiệm, hãy mở `fleet-test/README.md`.
+Kết quả đúng là ba kiểm thử và dòng `OK` cuối cùng. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
 
-[Set up a test robot](https://app.vnrobo.com/en/onboarding/robot) · [Thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot)
+## Connect a test robot · Kết nối robot thử nghiệm
+
+**This step writes to Fleet.** [Set up a test robot](https://app.vnrobo.com/en/onboarding/robot) and stop other senders for that ID. The first heartbeat marks it online and replaces its latest telemetry. Run the block below from the same directory where you started the trial. It loads ROS again, since the trial used a subshell. Enter the numeric ID or full robot page URL, then the Device Token at the hidden prompt.
+
+**Bước này ghi dữ liệu lên Fleet.** [Thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot) và dừng các tiến trình khác đang gửi cho ID đó. Heartbeat đầu tiên chuyển robot sang trực tuyến và thay thế số đo gần nhất. Chạy khối lệnh dưới đây trong thư mục ban đầu, nơi có `fleet-test`. Lệnh nạp lại ROS vì bài thử chạy trong shell con. Nhập ID hoặc URL đầy đủ của trang robot, sau đó nhập Device Token tại lời nhắc ẩn.
+
+**Which battery?** The CSV recorder's `--topic` setting does not carry over. Check `ros2 topic info /battery` in your ROS shell. Use a dedicated `sensor_msgs/msg/BatteryState` topic with one publisher for this robot. If you recorded `--topic /amr_02/battery`, change the line below to `battery_topic=/amr_02/battery` before running. Keep the default only if `/battery` belongs to this robot.
+
+**Pin của robot nào?** Lệnh kết nối không lưu lựa chọn `--topic` từ bước CSV. Trong terminal đã nạp ROS, kiểm tra `ros2 topic info /battery`. Chọn topic `sensor_msgs/msg/BatteryState` riêng, chỉ có một nguồn phát của robot này. Nếu đã dùng `--topic /amr_02/battery`, sửa dòng bên dưới thành `battery_topic=/amr_02/battery` trước khi chạy. Chỉ giữ mặc định nếu `/battery` thuộc robot này.
+
+```bash
+(
+  set +x
+  set +a
+  unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
+  cd fleet-test || exit 1
+  sha256sum -c SHA256SUMS || exit 1
+  source /opt/ros/humble/setup.bash || exit 1
+  battery_topic=/battery
+  if ! [[ $battery_topic =~ ^(/[a-zA-Z_][a-zA-Z0-9_]*)+$ ]]; then
+    echo 'Use an absolute topic name / Cần tên topic tuyệt đối' >&2
+    exit 2
+  fi
+  read -rp 'Robot ID or URL: ' robot_id || exit 1
+  if [[ $robot_id =~ ^https://app[.]vnrobo[.]com/(en/)?(onboarding/robot[?]robot=|dashboard/robots/)([0-9]+)$ ]]; then
+    robot_id=${BASH_REMATCH[3]}
+  fi
+  if ! [[ $robot_id =~ ^[1-9][0-9]{0,9}$ ]] || (( robot_id > 2147483647 )); then
+    echo 'Invalid robot ID / ID robot không hợp lệ' >&2
+    exit 2
+  fi
+  read -rsp 'Device token: ' VNROBO_DEVICE_TOKEN || exit 1
+  printf '\n'
+  [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Device token required / Thiếu token' >&2; exit 1; }
+  export VNROBO_ROBOT_ID="$robot_id" VNROBO_DEVICE_TOKEN
+  exec .venv/bin/python examples/ros2_heartbeat.py --ros-args -r "/battery:=$battery_topic"
+)
+```
+
+After `Fleet confirmed the first heartbeat`, check the [robot list](https://app.vnrobo.com/en/dashboard/robots). The node reports every 30 seconds. Press Ctrl+C to stop. If confirmation is missing, check Fleet before trying again.
+
+Khi thấy `Fleet confirmed the first heartbeat`, kiểm tra [danh sách robot](https://app.vnrobo.com/dashboard/robots). Node gửi mỗi 30 giây. Nhấn Ctrl+C để dừng. Nếu chưa thấy xác nhận, kiểm tra Fleet trước khi thử lại.
+
+The first heartbeat is sent before the node processes any battery messages. Wait for a fresh reading and the next heartbeat, then refresh the robot page. If the value is missing or unexpected, stop the sender and check the selected topic and timestamps.
+
+Node gửi heartbeat đầu tiên trước khi xử lý số đo pin. Chờ số đo mới và heartbeat tiếp theo rồi tải lại trang robot. Nếu thiếu số đo hoặc mức pin khác dự kiến, dừng lệnh gửi và kiểm tra lại topic cùng thời điểm đo.

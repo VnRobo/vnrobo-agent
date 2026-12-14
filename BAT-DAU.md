@@ -4,6 +4,7 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 **Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, hãy bắt đầu từ bước 1 trên máy Linux của bạn.
 
+- **Dùng ROS 2 Humble?** [Chạy ba kiểm thử trên máy và kết nối robot thử nghiệm](TRIAL.md#ros-2-humble).
 - **Vừa hoàn thành [bài thử Python](TRIAL.md#python)?** Ở lại thư mục vừa dùng. Chạy `.venv-vnrobo/bin/vnrobo-agent --version`. Nếu thấy `vnrobo-agent 0.1.2`, chuyển tới bước 2.
 - **Chưa có tài khoản?** [Thử trên máy](TRIAL.md#python) với hai số đo pin giả lập. Bài thử này không ghi dữ liệu lên Fleet.
 - **Bắt đầu từ đầu?** Làm lần lượt ba bước dưới đây.
@@ -34,7 +35,7 @@ Chỉ tiếp tục khi mã SHA-256 khớp và dòng cuối là `vnrobo-agent 0.1
 
 ## 3. Gửi một tín hiệu và kiểm tra
 
-Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đầu tiên, nhập ID dạng số hoặc dán toàn bộ URL trang thiết lập hay chi tiết robot từ thanh địa chỉ. Lệnh chỉ lấy ID trên máy. Khi thấy lời nhắc thứ hai, dán token rồi nhấn Enter. Màn hình sẽ không hiện token. Không đưa token vào URL, dòng lệnh hoặc nội dung hỗ trợ. Khi Fleet xác nhận, nhấn Enter để kết thúc hoặc gõ `start` rồi nhấn Enter để tiếp tục.
+Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đầu tiên, nhập ID dạng số hoặc dán toàn bộ URL trang thiết lập hay chi tiết robot từ thanh địa chỉ. Lệnh chỉ lấy ID trên máy. Khi thấy lời nhắc thứ hai, dán token rồi nhấn Enter. Màn hình sẽ không hiện token. Không đưa token vào URL, dòng lệnh hoặc nội dung hỗ trợ. Khi Fleet xác nhận, nhấn Enter để kết thúc, gõ `sample` để ghi mức pin giả lập hoặc `start` để tiếp tục gửi mỗi phút.
 
 ```bash
 (
@@ -55,8 +56,19 @@ Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đ
   printf '\n'
   [[ -n $VNROBO_DEVICE_TOKEN ]] || { echo 'Chưa nhập token.' >&2; exit 1; }
   VNROBO_DEVICE_TOKEN="$VNROBO_DEVICE_TOKEN" "$agent" ping --robot-id="$robot_id" || exit 1
+  printf 'Mở robot · https://app.vnrobo.com/dashboard/robots/%s\n' "$robot_id" >&2
   [[ -t 0 && -t 2 ]] || exit 0
-  IFS= read -r -t 30 -p 'Gõ start trong 30 giây để gửi mỗi phút, hoặc nhấn Enter để kết thúc: ' choice || { printf '\n' >&2; exit 0; }
+  IFS= read -r -t 30 -p 'Trong 30 giây: Enter để dừng, sample để ghi pin giả lập 75% lên Fleet, start để gửi mỗi phút: ' choice || { printf '\n' >&2; exit 0; }
+  if [[ $choice == sample ]]; then
+    export VNROBO_DEVICE_TOKEN VNROBO_ROBOT_ID="$robot_id"
+    exec .venv-vnrobo/bin/python -I -c '
+from vnrobo_agent import VnRoboAgent
+agent = VnRoboAgent()
+if not agent.send_heartbeat(battery=75):
+    raise SystemExit("Chưa xác nhận mức pin. Kiểm tra Fleet trước khi thử lại.")
+print("Fleet đã xác nhận mức pin giả lập 75% cho robot", agent.robot_id)
+'
+  fi
   [ "$choice" = start ] || exit 0
   printf '%s\n' 'Tín hiệu tiếp theo sau 60 giây. Nhấn Ctrl+C để dừng.' >&2
   sleep 60 || exit 1
@@ -65,7 +77,7 @@ Trong thư mục đã cài agent, chạy cả khối lệnh. Ở lời nhắc đ
 )
 ```
 
-Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Trên trang thiết lập, nhấn **Kiểm tra heartbeat**. Nếu đang ở trang chi tiết, tải lại và kiểm tra thời điểm nhận mới nhất.
+Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Mở liên kết ngay dưới dòng xác nhận để kiểm tra thời điểm nhận heartbeat mới nhất của robot đó. Nếu vẫn ở trang thiết lập, nhấn **Kiểm tra heartbeat**.
 
 | Nếu gặp | Cách xử lý |
 | --- | --- |
@@ -76,5 +88,7 @@ Với ID 42, kết quả thành công là `Heartbeat confirmed for robot 42.` Tr
 ## 4. Tiếp tục theo dõi
 
 Sau khi Fleet xác nhận, bạn có 30 giây để chọn trong terminal. Nếu nhấn Enter, hết thời gian hoặc dùng dữ liệu đầu vào qua đường ống, lệnh kết thúc sau một tín hiệu.
+
+**Thử hiển thị pin trên Fleet.** Chỉ dùng robot thử nghiệm. Gõ `sample` rồi nhấn Enter để gửi thêm một heartbeat với mức pin giả lập 75% và kết thúc. Mở liên kết trong terminal hoặc tìm robot trong [danh sách robot](https://app.vnrobo.com/dashboard/robots). Nếu đã mở trang chi tiết, hãy tải lại. Bạn sẽ thấy 75% nếu chưa có tín hiệu mới hơn. Heartbeat tiếp theo không kèm số đo pin sẽ xóa mức pin hiện tại.
 
 Để tiếp tục với chính robot thử nghiệm này, gõ `start` rồi nhấn Enter khi được hỏi. Giữ terminal mở. Tín hiệu tiếp theo được gửi sau 60 giây, sau đó mỗi phút một lần. Tải lại trang chi tiết robot để kiểm tra thời điểm nhận có thay đổi. Nhấn Ctrl+C để dừng. Chỉ chạy một tiến trình gửi cho mỗi robot.
