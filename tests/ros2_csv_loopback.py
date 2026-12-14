@@ -25,7 +25,7 @@ def main():
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "readings.csv"
             cmd = [sys.executable, str(SCRIPT), str(target), "--topic", topic]
-            empty = subprocess.run(cmd + ["--timeout", "1"], capture_output=True, timeout=10)
+            empty = subprocess.run(cmd + ["--timeout", "1"], check=False, capture_output=True, timeout=10)
             assert empty.returncode == 1 and b"Timed out" in empty.stderr and not target.exists()
             with subprocess.Popen(cmd + ["--count", "7", "--timeout", "12"],
                                   stdout=subprocess.PIPE, text=True) as child:
@@ -45,7 +45,7 @@ def main():
                 assert child.returncode == 0 and "Skipped 3" in output, output
             expected = "batteryLevel\n0\n9\n10\n13\n19\n20\n100\n"
             assert target.read_text() == expected
-            refuse = subprocess.run(cmd, capture_output=True, timeout=5)
+            refuse = subprocess.run(cmd, check=False, capture_output=True, timeout=5)
             assert refuse.returncode == 2 and target.read_text() == expected
             print(expected, end="")
     finally:
