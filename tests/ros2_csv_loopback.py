@@ -1,0 +1,57 @@
+"""Run only in an isolated ROS domain. Publishes synthetic BatteryState messages."""
+
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import rclpy
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import BatteryState
+
+SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "ros2_battery_csv.py"
+
+
+def main():
+    if os.environ.get("ROS_LOCALHOST_ONLY") != "1" or not os.environ.get("ROS_DOMAIN_ID"):
+        sys.exit("Use a disposable, localhost-only ROS domain.")
+    rclpy.init()
+    node = rclpy.create_node("battery_csv_fixture")
+    topic = "/vnrobo_csv_fixture/battery"
+    publisher = node.create_publisher(BatteryState, topic, qos_profile_sensor_data)
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "readings.csv"
+            cmd = [sys.executable, str(SCRIPT), str(target), "--topic", topic]
+            empty = subprocess.run(cmd + ["--timeout", "1"], capture_output=True, timeout=10)
+            assert empty.returncode == 1 and b"Timed out" in empty.stderr and not target.exists()
+            with subprocess.Popen(cmd + ["--count", "7", "--timeout", "12"],
+                                  stdout=subprocess.PIPE, text=True) as child:
+                end = time.monotonic() + 8
+                while publisher.get_subscription_count() == 0:
+                    assert time.monotonic() < end and child.poll() is None
+                    time.sleep(0.05)
+                time.sleep(0.4)
+                for fraction, present in [(0.0, False), (float("nan"), True), (75.0, True)] + [
+                    (v, True) for v in (0.0, 0.09, 0.10, 0.125, 0.19, 0.20, 1.0)
+                ]:
+                    msg = BatteryState(percentage=fraction, present=present, serial_number="fixture-only")
+                    msg.header.stamp = node.get_clock().now().to_msg()
+                    publisher.publish(msg)
+                    time.sleep(0.08)
+                output = child.communicate(timeout=15)[0]
+                assert child.returncode == 0 and "Skipped 3" in output, output
+            expected = "batteryLevel\n0\n9\n10\n13\n19\n20\n100\n"
+            assert target.read_text() == expected
+            refuse = subprocess.run(cmd, capture_output=True, timeout=5)
+            assert refuse.returncode == 2 and target.read_text() == expected
+            print(expected, end="")
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

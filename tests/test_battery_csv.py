@@ -1,0 +1,60 @@
+import io
+import runpy
+import tempfile
+import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
+from types import SimpleNamespace
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+exporter = runpy.run_path(str(EXAMPLES / "ros2_battery_csv.py"))
+Capture = exporter["Capture"]
+
+
+def reading(fraction, sec=0, present=True):
+    stamp = SimpleNamespace(sec=sec, nanosec=0)
+    return SimpleNamespace(header=SimpleNamespace(stamp=stamp), percentage=fraction, present=present)
+
+
+class BatteryCSV(unittest.TestCase):
+    def test_fraction_and_rounding(self):
+        capture = Capture(101, 1)
+        for value in range(101):
+            capture.receive(reading(value / 100), 0)
+        capture.receive(reading(0), 0)
+        self.assertEqual(capture.values, list(range(101)))
+        half = Capture(1, 1)
+        half.receive(reading(0.125), 0)
+        self.assertEqual(half.values, [13])
+
+    def test_invalid_readings_and_stamp_boundaries(self):
+        capture = Capture(5, 10)
+        for msg in [reading(float("nan")), reading(float("inf")), reading(-0.1), reading(75),
+                    reading(0, present=False), reading(0, 9), reading(0, 21), reading(0.5, 10),
+                    reading(0.8, 15), reading(0.6), reading(1, 15), reading(1, 14), reading(1, 20)]:
+            capture.receive(msg, 20_000_000_000)
+        self.assertEqual(capture.values, [50, 80, 60, 100])
+        self.assertEqual(capture.skipped, 9)
+
+    def test_publish_only_complete_without_replacing_anything(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "battery.csv"
+            capture = Capture(1, 30)
+            with self.assertRaises(ValueError):
+                capture.save(path)
+            self.assertFalse(path.exists())
+            capture.receive(reading(0.09), 0)
+            capture.save(path)
+            self.assertEqual(path.read_bytes(), b"batteryLevel\n9\n")
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            path.write_text("existing")
+            with self.assertRaises(FileExistsError):
+                capture.save(path)
+            self.assertEqual(path.read_text(), "existing")
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_reject_invalid_bounds_before_ros(self):
+        for flag, value in [("--count", 0), ("--count", 201), ("--timeout", -1), ("--max-age", 3601)]:
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:
+                exporter["main"](["unused.csv", flag, str(value)])
+            self.assertEqual(result.exception.code, 2)
