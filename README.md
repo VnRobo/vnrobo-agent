@@ -16,9 +16,9 @@
 
 Have Python 3.8 or later? [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/4401ab2841fa5ad383e3bc2d1e603705e89b564f/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/70fc34e65ea62f67172e9426d379fc51e2d84c36/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
 
-SHA-256 `7d01caf8dedf302c4f1a8d323b7d3173f73e633c1b722aaf4356917e6b258f51`
+SHA-256 `0ae31f6392296a25dc4997818f69275c92d9ac65fcea957ae53da49e1fbf3d46`
 
 | Terminal | Check SHA-256 | Send once |
 | --- | --- | --- |
@@ -27,6 +27,8 @@ SHA-256 `7d01caf8dedf302c4f1a8d323b7d3173f73e633c1b722aaf4356917e6b258f51`
 | Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py` |
 
 **Want to see a battery reading?** Add `--battery` to the command in the last column. Run `py -3 -I first_ping.py --battery` on Windows or `python3 -I first_ping.py --battery` on macOS and Linux. After the robot ID, enter a whole number from 0 to 100, such as `73`. Check the preview before confirming. Open the printed link and look for 73% on the test robot. The default command clears the current battery reading.
+
+Fleet stores the label `{"source":"first_ping.py"}` with each heartbeat from this example so reports can separate test activity.
 
 Enter the robot ID or URL, check the number and type `YES`. This replaces current telemetry, so use only a test robot. Paste the token at the hidden prompt in your own terminal. Never put it in a command, notebook or message. Open the printed link to check the heartbeat time. If confirmation is missing, check Fleet before retrying. For recurring reports on Linux, continue with step 1.
 
