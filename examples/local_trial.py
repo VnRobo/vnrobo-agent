@@ -4,11 +4,11 @@ import argparse
 import csv
 import io
 import json
-from pathlib import Path
 import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from vnrobo_agent import VnRoboAgent, __version__
 
