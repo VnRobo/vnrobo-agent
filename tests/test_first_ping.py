@@ -67,6 +67,38 @@ class FirstPing(unittest.TestCase):
         self.secret.assert_not_called()
         self.https.assert_not_called()
 
+    def test_preview_last_heartbeat(self):
+        for age, value, en, vi in [
+            (0, 20, "normal", "bình thường"),
+            (5, 9, "critical", "khẩn cấp"),
+            (6, 9, "No heartbeat", "Mất tín hiệu"),
+            (10, 100, "No heartbeat", "Mất tín hiệu"),
+        ]:
+            for flags, label, path in [([], en, "/en"), (["--vi"], vi, "/")]:
+                with self.subTest(age=age, flags=flags), redirect_stdout(io.StringIO()) as output:
+                    PING["cli"](flags + ["--preview", str(value), "--age-minutes", str(age)])
+                    text = output.getvalue()
+                    self.assertIn(label, text)
+                    self.assertIn(f"https://app.vnrobo.com{path}#fleet-sample/{value}/{age}", text)
+                    if age > 5:
+                        self.assertNotIn("critical", text)
+                        self.assertNotIn("khẩn cấp", text)
+                        self.assertIn("lần cuối" if flags else "Last known", text)
+        self.input.assert_not_called()
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_age_cannot_trigger_a_send(self):
+        for args in [[], ["--battery"], ["--preview", "9", "--battery"]]:
+            with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                PING["cli"](args + ["--age-minutes", "6"])
+        for value in ["-1", "11", "0.5", "6m", "", "1" * 5000]:
+            with self.subTest(value=value), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                PING["cli"](["--preview", "9", "--age-minutes", value])
+        self.input.assert_not_called()
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
     def test_invalid_preview_never_enters_send_mode(self):
         for args in [[], ["--battery"], ["10", "--battery"], ["101"], ["1.5"], ["-1"], [""]]:
             with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
