@@ -53,6 +53,29 @@ class BatteryCSV(unittest.TestCase):
             capture.receive(msg, 20_000_000_000)
         self.assertEqual(capture.values, [50, 80, 60, 100])
         self.assertEqual(capture.skipped, 9)
+        self.assertEqual(capture.rejections, {
+            "not_present": 1, "outside_0_to_1": 3, "unmeasured": 1,
+            "too_old": 1, "future_stamp": 1, "non_increasing_stamp": 2,
+        })
+
+    def test_one_reason_per_reading_and_no_values_in_diagnostics(self):
+        capture = Capture(1, 1)
+        self.assertIn("No messages received", capture.diagnostics())
+        capture.receive(reading(float("nan"), 12345, present=False), 0)
+        capture.receive(reading(75, 12345), 0)
+        capture.receive(reading(0.75, 12345), 0)
+        capture.receive(reading(0.75, 12345), 0)
+        capture.receive(reading(0.75), 0)
+        capture.receive(reading(75), 0)  # Ignore late callbacks after completion.
+        self.assertEqual(capture.values, [75])
+        self.assertEqual(capture.skipped, 4)
+        self.assertEqual(capture.diagnostics(),
+                         "Skipped by reason: future_stamp=2, not_present=1, outside_0_to_1=1")
+
+    def test_partial_valid_capture_is_not_a_silent_topic(self):
+        capture = Capture(2, 1)
+        capture.receive(reading(0), 0)
+        self.assertEqual(capture.diagnostics(), "")
 
     def test_publish_only_complete_without_replacing_anything(self):
         with tempfile.TemporaryDirectory() as folder:

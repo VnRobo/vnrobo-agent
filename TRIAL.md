@@ -86,8 +86,8 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 ```bash
 (
   set -e
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/55aa119a634cdb3331fd8ee3712df5f2c9e59645/examples/ros2_battery_csv.py -o ros2_battery_csv.py
-  printf '%s  %s\n' de3e3f1bce254f337924e08c040c1622c7bf4218aec1766875e2469741686330 ros2_battery_csv.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/e1a4a8ecc0ca100b53c1fb7895199a59d0344146/examples/ros2_battery_csv.py -o ros2_battery_csv.py
+  printf '%s  %s\n' 8db2ad07153e0128a393e95ae66965dc26bcb9ebea77a9f639ce2c80f2bb877e ros2_battery_csv.py | sha256sum -c -
   python3 ros2_battery_csv.py battery.csv --topic /battery --count 10 --timeout 60
 )
 ```
@@ -113,6 +113,21 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 The recorder requires `present=true` and `percentage` in 0–1. It multiplies by 100 and rounds to the nearest integer, with ties rounded up. A zero timestamp uses arrival order. Other timestamps must increase, match the system clock and be at most 30 seconds old by default. Adjust `--max-age` in seconds if needed.
 
 Cần `present=true` và `percentage` từ 0 đến 1. Công cụ nhân với 100 rồi làm tròn về số nguyên gần nhất, đúng nửa thì làm tròn lên. Nếu dấu thời gian bằng 0, công cụ dùng thứ tự nhận. Các dấu thời gian khác phải tăng dần, không vượt quá thời gian hệ thống và mặc định không cũ quá 30 giây. Có thể chỉnh `--max-age` theo giây.
+
+**Why did the recorder skip a reading?** Each skipped message counts once, under the first matching row below. A timeout with `No messages received` means no messages arrived. Check the ROS domain, publisher and topic first.
+
+**Vì sao có mẫu bị bỏ qua?** Mỗi mẫu chỉ tính một lần, ở dòng đầu tiên phù hợp trong bảng. Nếu hết giờ và thấy `No messages received`, công cụ chưa nhận được bản tin nào. Hãy kiểm tra ROS domain, nguồn phát và tên topic trước.
+
+| Reason · Lý do | Check | Cách kiểm tra |
+| --- | --- | --- |
+| `not_present` | Check the pack connection and the publisher’s present flag. | Kiểm tra kết nối pin và cờ present của nguồn phát. |
+| `unmeasured` | NaN means charge is unknown. Keep it distinct from 0%. | NaN nghĩa là chưa đo được. Đừng thay bằng 0%. |
+| `outside_0_to_1` | Check the unit. A 75% charge should arrive as 0.75. | Kiểm tra đơn vị. Mức pin 75% cần gửi dưới dạng 0.75. |
+| `non_increasing_stamp` | Check for duplicate or out-of-order timestamps. | Kiểm tra dấu thời gian trùng hoặc đi lùi. |
+| `future_stamp` | Compare the publisher clock with the recorder clock. | Đối chiếu đồng hồ máy phát và máy ghi. |
+| `too_old` | Check the message delay and the maximum age in seconds. | Kiểm tra độ trễ và tuổi tối đa của bản tin theo giây. |
+
+[ROS 2 Humble BatteryState](https://github.com/ros2/common_interfaces/blob/humble/sensor_msgs/msg/BatteryState.msg)
 
 ## ROS 2 Humble
 
