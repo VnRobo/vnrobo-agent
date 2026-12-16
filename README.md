@@ -16,9 +16,9 @@
 
 Try it locally with Python 3.8 or later. No agent installation, account or robot required.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c95b0051333abe747fbb4653baaca3df6f7ef1af/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/da63dfb5f7932c6852c51c8de31685c514a0c368/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
 
-SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
+SHA-256 `f15aca8216823cc99d6e45c470b0e6e0367c3cacdff5fee3ee31d894b596a6b6`
 
 | Terminal | Check SHA-256 | Preview offline |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
 
 Fleet stores the label `{"source":"first_ping.py"}` with each heartbeat from this example so reports can separate test activity.
 
-Enter the robot ID or URL, check the number and type `YES`. This replaces current telemetry, so use only a test robot. Paste the token at the hidden prompt in your own terminal. Never put it in a command, notebook or message. Open the printed link to check the heartbeat time. If confirmation is missing, check Fleet before retrying. For recurring reports on Linux, continue with step 1.
+Enter the robot ID or URL, check the number and type `YES`. This replaces current telemetry, so use only a test robot. Paste the token at the hidden prompt in your own terminal. Never put it in a command, notebook or message. Open the printed link to check the heartbeat time. If a reply is lost or you press Ctrl+C while waiting, the command shows the robot ID and the UTC time on your computer. Refresh the robot’s heartbeat history and check nearby rows for your test reading before sending again. A matching time alone cannot prove delivery. The command never retries automatically. For recurring reports on Linux, continue with step 1.
 
 ## 1. Install and check the version
 

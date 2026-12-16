@@ -8,6 +8,7 @@ import re
 import sys
 import warnings
 from contextlib import closing
+from datetime import datetime, timezone
 
 HOST = "app.vnrobo.com"
 
@@ -117,8 +118,19 @@ def main(vi, ask_battery=False):
             sys.exit(text("Cannot hide input. Nothing sent.", "Không thể ẩn dữ liệu nhập. Chưa gửi."))
     if not re.fullmatch(r"vnr_[a-zA-Z0-9_-]{43}", token):
         sys.exit(text("Check the Device Token format.", "Kiểm tra định dạng Device Token."))
+    # The dashboard shows UTC. The local attempt time is a hint, not a server receipt.
+    started = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    uncertain = text(
+        f"Unconfirmed. Check Fleet history for robot {robot} near {started} before retrying. "
+        "This is your computer's send time. The heartbeat may already be saved.",
+        f"Chưa xác nhận. Kiểm tra lịch sử robot {robot} trong Fleet gần {started} trước khi thử lại. "
+        "Đây là giờ gửi trên máy của bạn. Fleet có thể đã lưu heartbeat.",
+    )
     try:
         status = send(robot, token, battery)
+    except KeyboardInterrupt:
+        print(uncertain, file=sys.stderr)
+        sys.exit(130)
     except (http.client.HTTPException, OSError, ValueError, RecursionError):
         status = None
     if status in (401, 403):
@@ -127,8 +139,7 @@ def main(vi, ask_battery=False):
     if status == 429:
         sys.exit(text("Rate limited. Wait before retrying.", "Quá nhiều yêu cầu. Hãy chờ trước khi thử lại."))
     if status != 200:
-        sys.exit(text("Unconfirmed. Check Fleet before retrying.",
-                      "Chưa xác nhận. Kiểm tra Fleet trước khi thử lại."))
+        sys.exit(uncertain)
     print(text("Heartbeat confirmed.", "Đã xác nhận heartbeat."))
     if battery is not None:
         print(text(f"Check for {battery}% in Fleet.", f"Kiểm tra mức pin {battery}% trong Fleet."))
