@@ -13,9 +13,9 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/da63dfb5f7932c6852c51c8de31685c514a0c368/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/850bc5f8c87c928d82eaea07e02d29ed02999fed/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
 
-SHA-256 `f15aca8216823cc99d6e45c470b0e6e0367c3cacdff5fee3ee31d894b596a6b6`
+SHA-256 `a9afd63efb17d2a4a18793fbb80be19ceedfd82a63b602feb06c71b3673e1894`
 
 | Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ SHA-256 `f15aca8216823cc99d6e45c470b0e6e0367c3cacdff5fee3ee31d894b596a6b6`
 
 **Gửi một lần tới Fleet.** [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu. Chạy `py -3 -I first_ping.py --vi` trên Windows hoặc `python3 -I first_ping.py --vi` trên macOS và Linux. Lệnh này thay thế dữ liệu hiện tại, kể cả mức pin và tọa độ.
 
-**Muốn xem mức pin trên Fleet?** Thêm `--battery` vào lệnh gửi ở trên. Chạy `py -3 -I first_ping.py --vi --battery` trên Windows hoặc `python3 -I first_ping.py --vi --battery` trên macOS và Linux. Sau ID robot, nhập một số nguyên từ 0 đến 100, chẳng hạn `73`. Kiểm tra mức pin trước khi xác nhận. Mở liên kết chương trình in ra và tìm mức pin 73% trên robot thử. Lệnh mặc định sẽ xóa mức pin hiện tại.
+**Muốn xem mức pin trên Fleet?** Thêm `--battery` vào lệnh gửi ở trên. Chạy `py -3 -I first_ping.py --vi --battery` trên Windows hoặc `python3 -I first_ping.py --vi --battery` trên macOS và Linux. Sau ID robot, nhập một số nguyên từ 0 đến 100, chẳng hạn `73`. Trước khi gõ `YES`, kiểm tra mức dự kiến khi Fleet vừa nhận tín hiệu. Ví dụ, 9% là khẩn cấp, 10% là cảnh báo và 20% là bình thường. Gửi thử sẽ xóa vị trí hiện tại và thay thế mức pin. Nhập nội dung khác để hủy trước khi nhập token. Mở liên kết chương trình in ra và tìm mức pin 73% trên robot thử. Lệnh mặc định sẽ xóa mức pin hiện tại.
 
 Fleet lưu nhãn `{"source":"first_ping.py"}` cùng mỗi heartbeat từ bài thử này để báo cáo có thể tách riêng các lượt thử.
 

@@ -59,15 +59,18 @@ def percentage(value, vi):
     return int(value)
 
 
+def battery_level(battery, vi):
+    # Fleet uses strict thresholds on fresh online readings.
+    if battery < 10:
+        return "khẩn cấp" if vi else "critical"
+    if battery < 20:
+        return "cảnh báo" if vi else "warning"
+    return "bình thường" if vi else "normal"
+
+
 def preview(value, vi, age=None):
     battery = percentage(value, vi)
-    # Fleet evaluates low battery on fresh online readings at strict thresholds.
-    if battery < 10:
-        level = "khẩn cấp" if vi else "critical"
-    elif battery < 20:
-        level = "cảnh báo" if vi else "warning"
-    else:
-        level = "bình thường" if vi else "normal"
+    level = battery_level(battery, vi)
     print("Xem thử ngoại tuyến. Không gửi dữ liệu." if vi else "Offline preview. Nothing sent.")
     if age is None:
         print(heartbeat_body(battery).decode())
@@ -100,10 +103,14 @@ def main(vi, ask_battery=False):
     battery = None
     if ask_battery:
         battery = percentage(input(text("Test battery (0-100): ", "Mức pin thử (0-100): ")), vi)
-    print(text(f"Robot {robot} will appear online. This replaces current telemetry.",
-               f"Robot {robot} sẽ hiện trực tuyến. Dữ liệu hiện tại sẽ bị thay thế."))
+    print(text(f"Robot {robot} will appear online. This clears its current location.",
+               f"Robot {robot} sẽ hiện trực tuyến. Lần gửi này sẽ xóa vị trí hiện tại."))
     if battery is not None:
-        print(text(f"Test battery: {battery}%", f"Mức pin thử: {battery}%"))
+        level = battery_level(battery, vi)
+        print(text(f"Test battery: {battery}% (replaces the current reading).",
+                   f"Mức pin thử: {battery}% (thay thế mức pin hiện tại)."))
+        print(text(f"Expected Fleet level on a fresh heartbeat: {level}.",
+                   f"Mức dự kiến trên Fleet khi vừa nhận tín hiệu: {level}."))
     else:
         print(text("The current battery reading will be cleared.",
                    "Mức pin hiện tại sẽ bị xóa."))

@@ -16,9 +16,9 @@
 
 Try it locally with Python 3.8 or later. No agent installation, account or robot required.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/da63dfb5f7932c6852c51c8de31685c514a0c368/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/850bc5f8c87c928d82eaea07e02d29ed02999fed/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
 
-SHA-256 `f15aca8216823cc99d6e45c470b0e6e0367c3cacdff5fee3ee31d894b596a6b6`
+SHA-256 `a9afd63efb17d2a4a18793fbb80be19ceedfd82a63b602feb06c71b3673e1894`
 
 | Terminal | Check SHA-256 | Preview offline |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ SHA-256 `f15aca8216823cc99d6e45c470b0e6e0367c3cacdff5fee3ee31d894b596a6b6`
 
 **Send once to Fleet.** [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed. Run `py -3 -I first_ping.py` on Windows or `python3 -I first_ping.py` on macOS and Linux. This replaces current telemetry, including battery and location.
 
-**Want to see a battery reading?** Add `--battery` to the send command above. Run `py -3 -I first_ping.py --battery` on Windows or `python3 -I first_ping.py --battery` on macOS and Linux. After the robot ID, enter a whole number from 0 to 100, such as `73`. Check the preview before confirming. Open the printed link and look for 73% on the test robot. The default command clears the current battery reading.
+**Want to see a battery reading?** Add `--battery` to the send command above. Run `py -3 -I first_ping.py --battery` on Windows or `python3 -I first_ping.py --battery` on macOS and Linux. After the robot ID, enter a whole number from 0 to 100, such as `73`. Before typing `YES`, check the expected level for a fresh reading. For example, 9% is critical, 10% is a warning and 20% is normal. Sending clears the current location and replaces the battery reading. Type anything else to cancel before entering a token. Open the printed link and look for 73% on the test robot. The default command clears the current battery reading.
 
 Fleet stores the label `{"source":"first_ping.py"}` with each heartbeat from this example so reports can separate test activity.
 
