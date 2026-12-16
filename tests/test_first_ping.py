@@ -199,6 +199,49 @@ class FirstPing(unittest.TestCase):
                 self.assertNotIn("/dashboard", output)
                 self.conn.request.assert_called_once()
 
+    def test_unconfirmed_attempt_points_to_history_in_utc(self):
+        for vi, level in [(False, "0"), (True, "73")]:
+            with self.subTest(vi=vi):
+                self.conn.reset_mock()
+                self.input.side_effect = ["42", level, "YES"]
+                self.conn.getresponse.side_effect = TimeoutError(TOKEN)
+                output = self.invoke(vi, battery=True)
+                self.assertRegex(output, r"42 .*20[0-9]{2}-[01][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9] UTC")
+                self.assertIn("lịch sử" if vi else "history", output)
+                self.assertIn("Chưa xác nhận" if vi else "Unconfirmed", output)
+                self.assertNotIn(TOKEN, output)
+                self.assertNotIn("/dashboard", output)
+                self.conn.request.assert_called_once()
+
+    def test_interrupted_send_keeps_exit_code_and_warns_before_retry(self):
+        self.conn.getresponse.side_effect = KeyboardInterrupt
+        out = io.StringIO()
+        with redirect_stderr(out), redirect_stdout(out), self.assertRaises(SystemExit) as error:
+            PING["main"](False)
+        self.assertEqual(error.exception.code, 130)
+        self.assertIn("Unconfirmed", out.getvalue())
+        self.assertIn("UTC", out.getvalue())
+        self.assertNotIn(TOKEN, out.getvalue())
+        self.conn.request.assert_called_once()
+
+    def test_interrupted_prompt_has_no_attempt(self):
+        self.secret.side_effect = KeyboardInterrupt
+        out = io.StringIO()
+        with redirect_stderr(out), redirect_stdout(out), self.assertRaises(KeyboardInterrupt):
+            PING["main"](True)
+        self.assertNotIn("UTC", out.getvalue())
+        self.https.assert_not_called()
+
+    def test_rejections_do_not_suggest_a_possible_write(self):
+        for status in (401, 403, 429):
+            self.conn.reset_mock()
+            self.input.side_effect = ["42", "YES"]
+            self.response.status = status
+            output = self.invoke()
+            self.assertNotIn("UTC", output)
+            self.assertNotIn("Unconfirmed", output)
+            self.conn.request.assert_called_once()
+
     def test_timeout(self):
         self.conn.getresponse.side_effect = TimeoutError(TOKEN)
         output = self.invoke()
