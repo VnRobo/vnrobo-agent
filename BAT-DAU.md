@@ -11,19 +11,23 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 ## Gửi một lần bằng Python trên Windows, macOS hoặc Linux
 
-Bạn đã có Python 3.8 trở lên? Không cần cài agent. [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu.
+Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/70fc34e65ea62f67172e9426d379fc51e2d84c36/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/b2e58b57cf093d67c05c4ec9daf0227002abd385/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
 
-SHA-256 `0ae31f6392296a25dc4997818f69275c92d9ac65fcea957ae53da49e1fbf3d46`
+SHA-256 `31ebaffeddfa26368f7009eb147e4767a62c289237da208b0a43d848fb1d444a`
 
-| Terminal | Xem SHA-256 | Gửi một lần |
+| Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
 | --- | --- | --- |
-| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --vi` |
-| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi` |
-| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi` |
+| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --vi --preview 10` |
+| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
+| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
 
-**Muốn xem mức pin trên Fleet?** Thêm `--battery` vào lệnh ở cột cuối. Chạy `py -3 -I first_ping.py --vi --battery` trên Windows hoặc `python3 -I first_ping.py --vi --battery` trên macOS và Linux. Sau ID robot, nhập một số nguyên từ 0 đến 100, chẳng hạn `73`. Kiểm tra mức pin trước khi xác nhận. Mở liên kết chương trình in ra và tìm mức pin 73% trên robot thử. Lệnh mặc định sẽ xóa mức pin hiện tại.
+**Mức 10% có khẩn cấp không?** Lệnh trên chỉ in dữ liệu mẫu và mức cảnh báo nếu Fleet vừa nhận tín hiệu. Bạn sẽ thấy **cảnh báo** ở 10%. Thử thay `10` bằng `9` (khẩn cấp) rồi `20` (bình thường). Máy không hỏi token hay gửi dữ liệu. Nếu phiên bản cũ chưa có `--preview`, tải lại tệp từ liên kết trên và kiểm tra SHA-256.
+
+**Gửi một lần tới Fleet.** [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu. Chạy `py -3 -I first_ping.py --vi` trên Windows hoặc `python3 -I first_ping.py --vi` trên macOS và Linux. Lệnh này thay thế dữ liệu hiện tại, kể cả mức pin và tọa độ.
+
+**Muốn xem mức pin trên Fleet?** Thêm `--battery` vào lệnh gửi ở trên. Chạy `py -3 -I first_ping.py --vi --battery` trên Windows hoặc `python3 -I first_ping.py --vi --battery` trên macOS và Linux. Sau ID robot, nhập một số nguyên từ 0 đến 100, chẳng hạn `73`. Kiểm tra mức pin trước khi xác nhận. Mở liên kết chương trình in ra và tìm mức pin 73% trên robot thử. Lệnh mặc định sẽ xóa mức pin hiện tại.
 
 Fleet lưu nhãn `{"source":"first_ping.py"}` cùng mỗi heartbeat từ bài thử này để báo cáo có thể tách riêng các lượt thử.
 
