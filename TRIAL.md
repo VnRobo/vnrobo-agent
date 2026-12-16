@@ -150,11 +150,11 @@ Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, venv, curl và unzip. Bài t
   cd fleet-test
   sha256sum -c SHA256SUMS
   mkdir -p checked/examples checked/tests
-  base=https://raw.githubusercontent.com/VnRobo/vnrobo-agent/8a0c3809dfc4f0f11c86eaafd3f3d740bb7d0b45
+  base=https://raw.githubusercontent.com/VnRobo/vnrobo-agent/20aac10ba8674e09beeb435fcdccba1bd40d1795
   curl -fsS "$base/examples/ros2_heartbeat.py" -o checked/examples/ros2_heartbeat.py
   curl -fsS "$base/tests/ros2_loopback.py" -o checked/tests/ros2_loopback.py
-  printf '%s  %s\n' 4d775cb843cbfad88f2e3e44236bd46fd71704260a2c73e68e23ac24e979a184 checked/examples/ros2_heartbeat.py | sha256sum -c -
-  printf '%s  %s\n' 011df15f02600011830a7b5ab27bc8d7342ab3f4ec43f4adf9c26f4574f977d5 checked/tests/ros2_loopback.py | sha256sum -c -
+  printf '%s  %s\n' 3e1f5704e73c88c044a3ea017efa6899d1a9a3fad89ff854b35c52e9aa14749c checked/examples/ros2_heartbeat.py | sha256sum -c -
+  printf '%s  %s\n' 9a66a1a87ee64cc82729419ad0d27d79c6a892d41f06c5b8a5abbb7d0e2eeae5 checked/tests/ros2_loopback.py | sha256sum -c -
   source /opt/ros/humble/setup.bash
   python3 -m venv --system-site-packages .venv
   .venv/bin/python -m pip install ./vnrobo_agent-0.1.2-py3-none-any.whl
@@ -188,7 +188,7 @@ Gói ZIP chạy ba kiểm thử, chương trình gửi mới chạy sáu kiểm 
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   cd fleet-test || exit 1
   sha256sum -c SHA256SUMS || exit 1
-  printf '%s  %s\n' 4d775cb843cbfad88f2e3e44236bd46fd71704260a2c73e68e23ac24e979a184 checked/examples/ros2_heartbeat.py | sha256sum -c - || exit 1
+  printf '%s  %s\n' 3e1f5704e73c88c044a3ea017efa6899d1a9a3fad89ff854b35c52e9aa14749c checked/examples/ros2_heartbeat.py | sha256sum -c - || exit 1
   source /opt/ros/humble/setup.bash || exit 1
   battery_topic=/battery
   if ! [[ $battery_topic =~ ^(/[a-zA-Z_][a-zA-Z0-9_]*)+$ ]]; then
@@ -215,9 +215,13 @@ After `Fleet confirmed the first heartbeat`, check the [robot list](https://app.
 
 Khi thấy `Fleet confirmed the first heartbeat`, kiểm tra [danh sách robot](https://app.vnrobo.com/dashboard/robots). Node gửi mỗi 30 giây. Nhấn Ctrl+C để dừng. Nếu chưa thấy xác nhận, kiểm tra Fleet trước khi thử lại.
 
-The first heartbeat is sent before the node processes any battery messages. Wait for a fresh reading and the next heartbeat, then refresh the robot page. If the value is missing or unexpected, stop the sender and check the selected topic and timestamps.
+The first send happens before the node reads the battery. Wait for `Fleet confirmed a heartbeat with battery`, then refresh the robot page. If you see `Confirmed heartbeat without fresh battery`, the sender previously had a reading but this confirmed packet omitted it. Check the topic and timestamps. The node reports these changes once, including a valid 0% reading.
 
-Node gửi heartbeat đầu tiên trước khi xử lý số đo pin. Chờ số đo mới và heartbeat tiếp theo rồi tải lại trang robot. Nếu thiếu số đo hoặc mức pin khác dự kiến, dừng lệnh gửi và kiểm tra lại topic cùng thời điểm đo.
+Node gửi lần đầu trước khi đọc pin. Chờ `Fleet confirmed a heartbeat with battery` rồi tải lại trang robot. Nếu thấy `Confirmed heartbeat without fresh battery`, gói trước từng có mức pin nhưng gói vừa xác nhận thiếu số đo mới. Kiểm tra topic và thời điểm đo. Node báo khi trạng thái thay đổi và vẫn tính 0% là số đo hợp lệ.
+
+`Fleet confirmations resumed` means Fleet acknowledged a new heartbeat after a gap. Earlier attempts remain unconfirmed.
+
+`Fleet confirmations resumed` nghĩa là Fleet vừa xác nhận một heartbeat mới sau gián đoạn. Các lần gửi bị mất phản hồi vẫn chưa được xác nhận.
 
 **Battery source unclear or changed** means the sender continues reporting online without a battery value. Stop it, check for a single publisher with consistent battery labels and restart. Only readings with `present=true` are used. Two batteries relayed with identical labels by one publisher still need separate topics.
 
