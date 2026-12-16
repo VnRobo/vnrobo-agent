@@ -13,9 +13,9 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c95b0051333abe747fbb4653baaca3df6f7ef1af/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/da63dfb5f7932c6852c51c8de31685c514a0c368/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
 
-SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
+SHA-256 `f15aca8216823cc99d6e45c470b0e6e0367c3cacdff5fee3ee31d894b596a6b6`
 
 | Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
 
 Fleet lưu nhãn `{"source":"first_ping.py"}` cùng mỗi heartbeat từ bài thử này để báo cáo có thể tách riêng các lượt thử.
 
-Nhập ID hoặc URL robot, kiểm tra số rồi gõ `YES`. Tín hiệu sẽ ghi đè dữ liệu hiện tại của robot, vì vậy chỉ dùng robot thử. Dán token khi chương trình hỏi trong terminal riêng của bạn. Ký tự sẽ không hiện. Không nhập token vào lệnh, Colab hay tin nhắn. Mở liên kết chương trình in ra để kiểm tra thời gian heartbeat. Nếu chưa nhận xác nhận, kiểm tra Fleet trước khi thử lại. Muốn gửi định kỳ trên Linux, tiếp tục với bước 1.
+Nhập ID hoặc URL robot, kiểm tra số rồi gõ `YES`. Tín hiệu sẽ ghi đè dữ liệu hiện tại của robot, vì vậy chỉ dùng robot thử. Dán token khi chương trình hỏi trong terminal riêng của bạn. Ký tự sẽ không hiện. Không nhập token vào lệnh, Colab hay tin nhắn. Mở liên kết chương trình in ra để kiểm tra thời gian heartbeat. Nếu mất phản hồi hoặc bạn nhấn Ctrl+C khi chờ, lệnh sẽ in ID robot và giờ UTC trên máy của bạn. Tải lại lịch sử heartbeat của robot, xem các dòng gần thời điểm đó và đối chiếu số đo thử trước khi gửi lại. Chỉ trùng giờ chưa đủ để xác nhận. Lệnh không tự gửi lại. Muốn gửi định kỳ trên Linux, tiếp tục với bước 1.
 
 ## 1. Cài agent trên máy Linux
 
