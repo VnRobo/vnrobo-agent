@@ -13,9 +13,9 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/b2e58b57cf093d67c05c4ec9daf0227002abd385/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c95b0051333abe747fbb4653baaca3df6f7ef1af/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
 
-SHA-256 `31ebaffeddfa26368f7009eb147e4767a62c289237da208b0a43d848fb1d444a`
+SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
 
 | Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
 | --- | --- | --- |
@@ -23,7 +23,9 @@ SHA-256 `31ebaffeddfa26368f7009eb147e4767a62c289237da208b0a43d848fb1d444a`
 | macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
 | Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
 
-**Mức 10% có khẩn cấp không?** Lệnh trên chỉ in dữ liệu mẫu và mức cảnh báo nếu Fleet vừa nhận tín hiệu. Bạn sẽ thấy **cảnh báo** ở 10%. Thử thay `10` bằng `9` (khẩn cấp) rồi `20` (bình thường). Máy không hỏi token hay gửi dữ liệu. Nếu phiên bản cũ chưa có `--preview`, tải lại tệp từ liên kết trên và kiểm tra SHA-256.
+**Mức 10% có khẩn cấp không?** Lệnh trên chỉ in dữ liệu mẫu và mức cảnh báo nếu Fleet vừa nhận tín hiệu. Bạn sẽ thấy **cảnh báo** ở 10%. Thử thay `10` bằng `9` (khẩn cấp) rồi `20` (bình thường). Máy không hỏi token hay gửi dữ liệu. Nếu phiên bản cũ chưa có `--preview` hoặc `--age-minutes`, tải lại tệp từ liên kết trên và kiểm tra SHA-256.
+
+**Nếu robot ngừng gửi tín hiệu thì sao?** Giữ pin ở 9%. Chạy `python3 -I first_ping.py --vi --preview 9 --age-minutes 5` rồi đổi số cuối thành `6`. Trên Windows, thay `python3` bằng `py -3`. So sánh [phút thứ 5](https://app.vnrobo.com/#fleet-sample/9/5) với [phút thứ 6](https://app.vnrobo.com/#fleet-sample/9/6). Cảnh báo pin khẩn cấp chuyển thành cảnh báo mất tín hiệu. Lúc này 9% là số đo cuối cùng. Chỉ dùng số phút nguyên từ 0 đến 10 với `--preview`. Lệnh chạy ngoại tuyến. Mở liên kết nếu muốn xem cùng tình huống trên web.
 
 **Gửi một lần tới Fleet.** [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu. Chạy `py -3 -I first_ping.py --vi` trên Windows hoặc `python3 -I first_ping.py --vi` trên macOS và Linux. Lệnh này thay thế dữ liệu hiện tại, kể cả mức pin và tọa độ.
 

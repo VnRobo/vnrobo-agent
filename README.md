@@ -16,9 +16,9 @@
 
 Try it locally with Python 3.8 or later. No agent installation, account or robot required.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/b2e58b57cf093d67c05c4ec9daf0227002abd385/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c95b0051333abe747fbb4653baaca3df6f7ef1af/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
 
-SHA-256 `31ebaffeddfa26368f7009eb147e4767a62c289237da208b0a43d848fb1d444a`
+SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
 
 | Terminal | Check SHA-256 | Preview offline |
 | --- | --- | --- |
@@ -26,7 +26,9 @@ SHA-256 `31ebaffeddfa26368f7009eb147e4767a62c289237da208b0a43d848fb1d444a`
 | macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --preview 10` |
 | Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --preview 10` |
 
-**Is 10% critical?** The command prints a sample payload and the alert level for a fresh heartbeat. At 10% you should see **warning**. Change `10` to `9` (critical), then `20` (normal). The preview never asks for a token or sends data. If an older copy lacks `--preview`, download the file above and check its SHA-256 again.
+**Is 10% critical?** The command prints a sample payload and the alert level for a fresh heartbeat. At 10% you should see **warning**. Change `10` to `9` (critical), then `20` (normal). The preview never asks for a token or sends data. If an older copy lacks `--preview` or `--age-minutes`, download the file above and check its SHA-256 again.
+
+**What if the robot stops reporting?** Keep the battery at 9%. Run `python3 -I first_ping.py --preview 9 --age-minutes 5`, then change the last number to `6`. On Windows replace `python3` with `py -3`. Compare [minute 5](https://app.vnrobo.com/en#fleet-sample/9/5) with [minute 6](https://app.vnrobo.com/en#fleet-sample/9/6). The critical battery alert gives way to a missing heartbeat. Now 9% is only the last known reading. Use whole minutes from 0 to 10 with `--preview` only. The command runs offline. Open the link to see the same example in your browser.
 
 **Send once to Fleet.** [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed. Run `py -3 -I first_ping.py` on Windows or `python3 -I first_ping.py` on macOS and Linux. This replaces current telemetry, including battery and location.
 
