@@ -31,6 +31,8 @@ class VnRoboHeartbeatNode(Node):
             interval=interval,
         )
         self.confirmed = False
+        self.awaiting_confirmation = False
+        self.last_confirmed_battery = False
         self.battery_sample = None
         self.fix = None
         self.max_age_ns = interval * 1_000_000_000
@@ -118,11 +120,27 @@ class VnRoboHeartbeatNode(Node):
             location=location,
             payload={"framework": "ros2"},
         )
+        robot = self.agent.robot_id
         if not accepted:
-            self.get_logger().warning("Heartbeat unconfirmed. Check Fleet and the Agent logs.")
-        elif not self.confirmed:
+            if not self.awaiting_confirmation:
+                self.get_logger().warning(f"Heartbeat unconfirmed for robot {robot}. Check Fleet and the Agent logs.")
+            self.awaiting_confirmation = True
+            return
+
+        if not self.confirmed:
             self.confirmed = True
-            self.get_logger().info(f"Fleet confirmed the first heartbeat for robot {self.agent.robot_id}")
+            self.get_logger().info(f"Fleet confirmed the first heartbeat for robot {robot}")
+        elif self.awaiting_confirmation:
+            self.get_logger().info(f"Fleet confirmations resumed for robot {robot}")
+
+        # Only an acknowledged payload can change the last known battery state.
+        has_battery = battery is not None
+        if has_battery and (not self.last_confirmed_battery or self.awaiting_confirmation):
+            self.get_logger().info(f"Fleet confirmed a heartbeat with battery for robot {robot}")
+        elif not has_battery and self.last_confirmed_battery:
+            self.get_logger().warning(f"Confirmed heartbeat without fresh battery for robot {robot}")
+        self.last_confirmed_battery = has_battery
+        self.awaiting_confirmation = False
 
     def destroy_node(self):
         self.agent.stop()

@@ -14,7 +14,7 @@ import rclpy
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import BatteryState, NavSatFix
 
-from vnrobo_agent import VnRoboAgent
+from vnrobo_agent import VnRoboAgent, __version__
 
 
 class Receiver(BaseHTTPRequestHandler):
@@ -26,13 +26,14 @@ class Receiver(BaseHTTPRequestHandler):
         self.server.calls.append((self.path, self.headers.get("Authorization"), data))
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(json.dumps({"success": len(self.server.calls) > 1}).encode())
+        self.wfile.write(json.dumps({"success": len(self.server.calls) not in self.server.unconfirmed}).encode())
 
 
 class RosLoopback(unittest.TestCase):
     def setUp(self):
         self.server = HTTPServer(("127.0.0.1", 0), Receiver)
         self.server.calls = []
+        self.server.unconfirmed = {1}
         self.addCleanup(self.server.server_close)
         worker = threading.Thread(target=self.server.serve_forever, args=(0.05,), daemon=True)
         worker.start()
@@ -80,13 +81,44 @@ class RosLoopback(unittest.TestCase):
         reading.percentage = 0.5
         reading.header.stamp = self.node.get_clock().now().to_msg()
         reading.header.stamp.sec -= 31
-        self.node._on_battery(reading)
-        self.node._send_heartbeat()
-        self.assertNotIn("batteryLevel", self.server.calls[-1][2])
-        reading.header.stamp = self.node.get_clock().now().to_msg()
-        self.node._on_battery(reading)
-        self.node._send_heartbeat()
-        self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 50)
+        with patch.object(self.node, "get_logger") as logger:
+            log = logger.return_value
+            self.node._on_battery(reading)
+            self.node._send_heartbeat()
+            self.assertNotIn("batteryLevel", self.server.calls[-1][2])
+            log.info.assert_called_once_with("Fleet confirmed the first heartbeat for robot 42")
+            log.reset_mock()
+
+            def fresh(level):
+                reading.header.stamp = self.node.get_clock().now().to_msg()
+                reading.percentage = level
+                self.node._on_battery(reading)
+                self.node._send_heartbeat()
+
+            fresh(0.5)
+            self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 50)
+            log.info.assert_called_once_with("Fleet confirmed a heartbeat with battery for robot 42")
+            log.reset_mock()
+            fresh(0.4)
+            log.info.assert_not_called()
+            self.server.unconfirmed.update({5, 6})
+            self.node._send_heartbeat()
+            fresh(0.25)
+            log.info.assert_not_called()
+            self.assertEqual(log.warning.call_count, 1)
+            self.assertIn("unconfirmed", log.warning.call_args[0][0])
+            log.reset_mock()
+
+            self.node._send_heartbeat()
+            log.info.assert_called_once_with("Fleet confirmations resumed for robot 42")
+            log.warning.assert_called_once_with("Confirmed heartbeat without fresh battery for robot 42")
+            log.reset_mock()
+            self.node._send_heartbeat()
+            log.warning.assert_not_called()
+            fresh(0.0)
+            self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 0)
+            log.info.assert_called_once_with("Fleet confirmed a heartbeat with battery for robot 42")
+            self.assertEqual(len(self.server.calls), 9)
 
     def test_second_source_invalidates_pending_battery_and_keeps_heartbeat(self):
         self.start_node()
@@ -168,4 +200,6 @@ class RosLoopback(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if __version__ == "0.1.0":
+        raise SystemExit("Legacy agent loaded. Use the verified wheel outside the checkout. See TRIAL.md.")
     unittest.main()
