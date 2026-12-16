@@ -145,6 +145,38 @@ class FirstPing(unittest.TestCase):
         self.secret.assert_not_called()
         self.https.assert_not_called()
 
+    def test_battery_impact_before_confirmation(self):
+        for battery, en, vi in [(0, "critical", "khẩn cấp"), (9, "critical", "khẩn cấp"),
+                                (10, "warning", "cảnh báo"), (19, "warning", "cảnh báo"),
+                                (20, "normal", "bình thường"), (100, "normal", "bình thường")]:
+            for vietnamese, level in [(True, vi), (False, en)]:
+                with self.subTest(battery=battery, vietnamese=vietnamese), redirect_stdout(io.StringIO()) as out:
+                    answers = iter(["42", str(battery)])
+
+                    def respond(prompt):
+                        if "YES" in prompt:
+                            self.assertIn(f"{battery}% ", out.getvalue())
+                            self.assertIn(f": {level}.", out.getvalue())
+                            self.assertIn("vị trí" if vietnamese else "location", out.getvalue())
+                            return "no"
+                        return next(answers)
+
+                    self.input.side_effect = respond
+                    PING["main"](vietnamese, True)
+                    self.assertIn("Đã hủy" if vietnamese else "Cancelled", out.getvalue())
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_no_battery_warns_about_both_cleared_readings(self):
+        for vi in (False, True):
+            self.input.side_effect = ["42", "no"]
+            output = self.invoke(vi)
+            self.assertIn("vị trí" if vi else "location", output)
+            self.assertIn("Mức pin hiện tại" if vi else "current battery", output)
+            self.assertNotIn("critical", output)
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
     def test_cancel_battery_preview(self):
         self.input.side_effect = ["42", "73", "no"]
         output = self.invoke(True, battery=True)
