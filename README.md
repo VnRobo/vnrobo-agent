@@ -1,16 +1,42 @@
 # VnRobo Fleet Monitor for Python
 
-**Connecting a robot today?** Use the verified **0.1.2 wheel** below. The 0.1.0 package on PyPI uses an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
+**Connecting a robot today?** Send once with Python below or use the verified **0.1.2 wheel** for recurring reports. The 0.1.0 package on PyPI uses an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
 
 [Set up a robot](https://app.vnrobo.com/en/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)
 
-**No Linux machine?** [Try two heartbeats in Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) · [Thử trên trình duyệt](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb). Use a CPU runtime and simulated data. Keep real tokens out of notebooks. To connect later, start at step 1 on your own Linux machine.
+**No Linux machine?** [Try two heartbeats in Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) · [Thử trên trình duyệt](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb). Use a CPU runtime and simulated data. Keep real tokens out of notebooks. To connect later, try the single heartbeat below on your own computer.
 
 **[Try Fleet locally without an account or a robot](TRIAL.md)** · [Thử Fleet trên máy với Python hoặc ROS 2](TRIAL.md)
 
 [Check your battery CSV locally](TRIAL.md#battery-csv) · [Thử cảnh báo pin với tệp CSV trên máy](TRIAL.md#battery-csv)
 
 [Export ROS 2 battery readings to CSV](TRIAL.md#ros-2-to-csv) · [Xuất số đo pin ROS 2 để xem biểu đồ](TRIAL.md#ros-2-to-csv)
+
+## Send once with Python on Windows, macOS or Linux
+
+Try it locally with Python 3.8 or later. No agent installation, account or robot required.
+
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c95b0051333abe747fbb4653baaca3df6f7ef1af/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+
+SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
+
+| Terminal | Check SHA-256 | Preview offline |
+| --- | --- | --- |
+| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --preview 10` |
+| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --preview 10` |
+| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --preview 10` |
+
+**Is 10% critical?** The command prints a sample payload and the alert level for a fresh heartbeat. At 10% you should see **warning**. Change `10` to `9` (critical), then `20` (normal). The preview never asks for a token or sends data. If an older copy lacks `--preview` or `--age-minutes`, download the file above and check its SHA-256 again.
+
+**What if the robot stops reporting?** Keep the battery at 9%. Run `python3 -I first_ping.py --preview 9 --age-minutes 5`, then change the last number to `6`. On Windows replace `python3` with `py -3`. Compare [minute 5](https://app.vnrobo.com/en#fleet-sample/9/5) with [minute 6](https://app.vnrobo.com/en#fleet-sample/9/6). The critical battery alert gives way to a missing heartbeat. Now 9% is only the last known reading. Use whole minutes from 0 to 10 with `--preview` only. The command runs offline. Open the link to see the same example in your browser.
+
+**Send once to Fleet.** [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed. Run `py -3 -I first_ping.py` on Windows or `python3 -I first_ping.py` on macOS and Linux. This replaces current telemetry, including battery and location.
+
+**Want to see a battery reading?** Add `--battery` to the send command above. Run `py -3 -I first_ping.py --battery` on Windows or `python3 -I first_ping.py --battery` on macOS and Linux. After the robot ID, enter a whole number from 0 to 100, such as `73`. Check the preview before confirming. Open the printed link and look for 73% on the test robot. The default command clears the current battery reading.
+
+Fleet stores the label `{"source":"first_ping.py"}` with each heartbeat from this example so reports can separate test activity.
+
+Enter the robot ID or URL, check the number and type `YES`. This replaces current telemetry, so use only a test robot. Paste the token at the hidden prompt in your own terminal. Never put it in a command, notebook or message. Open the printed link to check the heartbeat time. If confirmation is missing, check Fleet before retrying. For recurring reports on Linux, continue with step 1.
 
 ## 1. Install and check the version
 

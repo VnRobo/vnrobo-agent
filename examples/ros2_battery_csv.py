@@ -9,13 +9,48 @@ import time
 from pathlib import Path
 
 
+class AmbiguousSource(Exception):
+    """The ROS graph or battery metadata cannot identify one stable source."""
+
+
+class BatterySource:
+    def __init__(self):
+        self.identity = None
+
+    def check(self, publishers, msg):
+        # Humble does not pass a publisher ID to this subscription callback.
+        # Check the visible endpoints and battery labels on every message.
+        if len(publishers) != 1 or publishers[0].topic_type != "sensor_msgs/msg/BatteryState":
+            raise AmbiguousSource
+        gid = bytes(publishers[0].endpoint_gid)
+        if not any(gid):
+            raise AmbiguousSource
+        identity = (gid, msg.serial_number, msg.location, msg.header.frame_id)
+        if self.identity is not None and self.identity != identity:
+            raise AmbiguousSource
+        self.identity = identity
+
+
 class Capture:
     def __init__(self, count, max_age):
         self.count = count
         self.max_age_ns = max_age * 1_000_000_000
         self.last_stamp = 0
         self.values = []
-        self.skipped = 0
+        self.rejections = {}
+
+    @property
+    def skipped(self):
+        return sum(self.rejections.values())
+
+    def diagnostics(self):
+        if self.skipped:
+            return "Skipped by reason: " + ", ".join(
+                f"{key}={count}" for key, count in sorted(self.rejections.items())
+            )
+        if not self.values:
+            return "No messages received. Check the topic, ROS domain and publisher."
+        return ""
 
     def receive(self, msg, now_ns):
         if len(self.values) >= self.count:
@@ -24,11 +59,23 @@ class Capture:
         measured = stamp.sec * 1_000_000_000 + stamp.nanosec
         # Zero stamps use arrival order. For stamped samples, ignore repeats,
         # clock mismatches and old readings, including messages from a backlog.
-        invalid_time = measured and (
-            measured <= self.last_stamp or not 0 <= now_ns - measured <= self.max_age_ns
-        )
-        if not msg.present or not 0 <= msg.percentage <= 1 or invalid_time:
-            self.skipped += 1
+        # Attribute each skipped sample to just the first failed check.
+        if not msg.present:
+            reason = "not_present"
+        elif math.isnan(msg.percentage):
+            reason = "unmeasured"
+        elif not 0 <= msg.percentage <= 1:
+            reason = "outside_0_to_1"
+        elif measured and measured <= self.last_stamp:
+            reason = "non_increasing_stamp"
+        elif measured and measured > now_ns:
+            reason = "future_stamp"
+        elif measured and now_ns - measured > self.max_age_ns:
+            reason = "too_old"
+        else:
+            reason = None
+        if reason:
+            self.rejections[reason] = self.rejections.get(reason, 0) + 1
             return
         # Match the SDK's fraction-to-percent conversion and Fleet's Math.round.
         self.values.append(math.floor(msg.percentage * 100 + 0.5))
@@ -71,11 +118,13 @@ def main(args):
     except ImportError:
         sys.exit("Source ROS 2 Humble and use its system Python with sensor_msgs installed.")
 
+    source = BatterySource()
     samples = Capture(opt.count, opt.max_age)
     rclpy.init(args=[])
     node = rclpy.create_node("vnrobo_battery_csv")
     try:
         def receive(msg):
+            source.check(node.get_publishers_info_by_topic(opt.topic), msg)
             samples.receive(msg, node.get_clock().now().nanoseconds)
 
         node.create_subscription(BatteryState, opt.topic, receive, qos_profile_sensor_data)
@@ -85,12 +134,20 @@ def main(args):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 print(f"Timed out. Accepted {len(samples.values)}/{opt.count}, skipped {samples.skipped}. "
-                      "Check the topic, battery presence and clock. No CSV saved.", file=sys.stderr)
+                      "No CSV saved.", file=sys.stderr)
+                if details := samples.diagnostics():
+                    print(details, file=sys.stderr)
                 return 1
             rclpy.spin_once(node, timeout_sec=min(remaining, 0.5))
         samples.save(opt.output)
         print(f"Saved {opt.count} readings. Skipped {samples.skipped}.")
+        if samples.skipped:
+            print(samples.diagnostics(), file=sys.stderr)
         return 0
+    except AmbiguousSource:
+        print("Cannot verify a single battery. Use one dedicated topic with one stable publisher "
+              "and consistent battery labels. No CSV saved.", file=sys.stderr)
+        return 1
     except ValueError:
         sys.exit("Check the ROS topic name. No CSV saved.")
     except OSError:

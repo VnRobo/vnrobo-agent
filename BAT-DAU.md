@@ -1,13 +1,39 @@
 # Gửi heartbeat đầu tiên tới Fleet Monitor
 
-Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể gửi một tín hiệu từ máy tính Linux trước khi cài agent lên robot.
+Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể gửi một tín hiệu từ máy tính trước khi cài agent lên robot.
 
-**Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, hãy bắt đầu từ bước 1 trên máy Linux của bạn.
+**Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, thử gửi một lần bằng Python trên máy của bạn.
 
 - **Dùng ROS 2 Humble?** [Chạy ba kiểm thử trên máy và kết nối robot thử nghiệm](TRIAL.md#ros-2-humble).
 - **Vừa hoàn thành [bài thử Python](TRIAL.md#python)?** Ở lại thư mục vừa dùng. Chạy `.venv-vnrobo/bin/vnrobo-agent --version`. Nếu thấy `vnrobo-agent 0.1.2`, chuyển tới bước 2.
 - **Chưa có tài khoản?** [Thử trên máy](TRIAL.md#python) với hai số đo pin giả lập. Bài thử này không ghi dữ liệu lên Fleet.
 - **Bắt đầu từ đầu?** Làm lần lượt ba bước dưới đây.
+
+## Gửi một lần bằng Python trên Windows, macOS hoặc Linux
+
+Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
+
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c95b0051333abe747fbb4653baaca3df6f7ef1af/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+
+SHA-256 `bf669679cefe6363bed542780327fb74f89b5a43212eb54d7b32d8aef84199e5`
+
+| Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
+| --- | --- | --- |
+| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --vi --preview 10` |
+| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
+| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
+
+**Mức 10% có khẩn cấp không?** Lệnh trên chỉ in dữ liệu mẫu và mức cảnh báo nếu Fleet vừa nhận tín hiệu. Bạn sẽ thấy **cảnh báo** ở 10%. Thử thay `10` bằng `9` (khẩn cấp) rồi `20` (bình thường). Máy không hỏi token hay gửi dữ liệu. Nếu phiên bản cũ chưa có `--preview` hoặc `--age-minutes`, tải lại tệp từ liên kết trên và kiểm tra SHA-256.
+
+**Nếu robot ngừng gửi tín hiệu thì sao?** Giữ pin ở 9%. Chạy `python3 -I first_ping.py --vi --preview 9 --age-minutes 5` rồi đổi số cuối thành `6`. Trên Windows, thay `python3` bằng `py -3`. So sánh [phút thứ 5](https://app.vnrobo.com/#fleet-sample/9/5) với [phút thứ 6](https://app.vnrobo.com/#fleet-sample/9/6). Cảnh báo pin khẩn cấp chuyển thành cảnh báo mất tín hiệu. Lúc này 9% là số đo cuối cùng. Chỉ dùng số phút nguyên từ 0 đến 10 với `--preview`. Lệnh chạy ngoại tuyến. Mở liên kết nếu muốn xem cùng tình huống trên web.
+
+**Gửi một lần tới Fleet.** [Tạo robot thử riêng](https://app.vnrobo.com/onboarding/robot) trong đúng workspace. Chép URL trang thiết lập hoặc ID robot. Quản trị viên tạo **Device Token** trong phần quyền truy cập thiết bị. Lưu token khi nó hiện lần đầu. Chạy `py -3 -I first_ping.py --vi` trên Windows hoặc `python3 -I first_ping.py --vi` trên macOS và Linux. Lệnh này thay thế dữ liệu hiện tại, kể cả mức pin và tọa độ.
+
+**Muốn xem mức pin trên Fleet?** Thêm `--battery` vào lệnh gửi ở trên. Chạy `py -3 -I first_ping.py --vi --battery` trên Windows hoặc `python3 -I first_ping.py --vi --battery` trên macOS và Linux. Sau ID robot, nhập một số nguyên từ 0 đến 100, chẳng hạn `73`. Kiểm tra mức pin trước khi xác nhận. Mở liên kết chương trình in ra và tìm mức pin 73% trên robot thử. Lệnh mặc định sẽ xóa mức pin hiện tại.
+
+Fleet lưu nhãn `{"source":"first_ping.py"}` cùng mỗi heartbeat từ bài thử này để báo cáo có thể tách riêng các lượt thử.
+
+Nhập ID hoặc URL robot, kiểm tra số rồi gõ `YES`. Tín hiệu sẽ ghi đè dữ liệu hiện tại của robot, vì vậy chỉ dùng robot thử. Dán token khi chương trình hỏi trong terminal riêng của bạn. Ký tự sẽ không hiện. Không nhập token vào lệnh, Colab hay tin nhắn. Mở liên kết chương trình in ra để kiểm tra thời gian heartbeat. Nếu chưa nhận xác nhận, kiểm tra Fleet trước khi thử lại. Muốn gửi định kỳ trên Linux, tiếp tục với bước 1.
 
 ## 1. Cài agent trên máy Linux
 

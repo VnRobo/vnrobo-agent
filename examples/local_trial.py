@@ -49,6 +49,22 @@ def severity(level):
     return "warning" if level < 20 else "normal"
 
 
+def episodes(readings):
+    """Yield first, last, minimum percent and recovery using 1-based reading numbers."""
+    start = None
+    for number, level in enumerate(readings, 1):
+        if severity(level) != "normal":
+            if start is None:
+                start, minimum = number, level
+            else:
+                minimum = min(minimum, level)
+        elif start is not None:
+            yield start, number - 1, minimum, number
+            start = None
+    if start is not None:
+        yield start, len(readings), minimum, None
+
+
 class Receiver(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -124,6 +140,12 @@ def trial(csv_path=None):
             agent._session.close()
     if csv_path is not None:
         print("Fresh readings / Số đo mới | " + " | ".join(f"{k}={v}" for k, v in counts.items()))
+        runs = list(episodes(server.readings))
+        print(f"Low battery episodes / Đợt pin yếu: {len(runs)}")
+        for first, last, minimum, recovery in runs:
+            span = str(first) if first == last else f"{first}–{last}"
+            back = recovery if recovery is not None else "none yet / chưa thấy"
+            print(f"Readings / Lần đo {span} | min={minimum}% | recovery / phục hồi={back}")
     print("Local check passed. No Fleet record was created.")
     return 0
 

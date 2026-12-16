@@ -74,7 +74,9 @@ class RosLoopback(unittest.TestCase):
 
     def test_battery_expiry_and_recovery(self):
         self.start_node("-p", "robot_id:=42")
-        reading = BatteryState()
+        publisher = self.node.create_publisher(BatteryState, "/battery", qos_profile_sensor_data)
+        self.spin_until(publisher.get_subscription_count)
+        reading = BatteryState(present=True)
         reading.percentage = 0.5
         reading.header.stamp = self.node.get_clock().now().to_msg()
         reading.header.stamp.sec -= 31
@@ -85,6 +87,41 @@ class RosLoopback(unittest.TestCase):
         self.node._on_battery(reading)
         self.node._send_heartbeat()
         self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 50)
+
+    def test_second_source_invalidates_pending_battery_and_keeps_heartbeat(self):
+        self.start_node()
+        first = self.node.create_publisher(BatteryState, "/battery", qos_profile_sensor_data)
+        self.spin_until(first.get_subscription_count)
+        first.publish(BatteryState(present=True, percentage=0.75))
+        self.spin_until(lambda: self.node.battery_sample is not None)
+        other = self.node.create_publisher(BatteryState, "/battery", qos_profile_sensor_data)
+        self.spin_until(other.get_subscription_count)
+        self.node._send_heartbeat()
+        self.assertEqual(len(self.server.calls), 2)
+        self.assertEqual(self.server.calls[-1][2]["status"], "online")
+        self.assertNotIn("batteryLevel", self.server.calls[-1][2])
+        self.node.destroy_publisher(other)
+        self.spin_until(lambda: self.node.count_publishers("/battery") == 1)
+        self.node._on_battery(BatteryState(present=True, percentage=0.09))
+        self.node._send_heartbeat()
+        self.assertNotIn("batteryLevel", self.server.calls[-1][2])
+
+    def test_missing_battery_and_changed_pack(self):
+        self.start_node()
+        pub = self.node.create_publisher(BatteryState, "/battery", qos_profile_sensor_data)
+        self.spin_until(pub.get_subscription_count)
+        reading = BatteryState(present=True, percentage=0.75, serial_number="fixture-a")
+        self.node._on_battery(reading)
+        self.node._on_battery(BatteryState(present=False, percentage=0.0))
+        self.node._send_heartbeat()
+        self.assertNotIn("batteryLevel", self.server.calls[-1][2])
+        self.node._on_battery(reading)
+        self.node._send_heartbeat()
+        self.assertEqual(self.server.calls[-1][2]["batteryLevel"], 75)
+        reading.serial_number = "fixture-b"
+        self.node._on_battery(reading)
+        self.node._send_heartbeat()
+        self.assertNotIn("batteryLevel", self.server.calls[-1][2])
 
     def test_namespaced_battery_ignores_default_topic(self):
         self.start_node("-r", "/battery:=/amr_02/battery")
@@ -116,7 +153,7 @@ class RosLoopback(unittest.TestCase):
         fix.status.status = 0
         fix.latitude, fix.longitude = 21.0, 105.0
         gps.publish(fix)
-        reading = BatteryState()
+        reading = BatteryState(present=True)
         reading.percentage = 0.75
         battery.publish(reading)
         self.spin_until(lambda: len(self.server.calls) >= 2)
