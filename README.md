@@ -14,19 +14,23 @@
 
 ## Send once with Python on Windows, macOS or Linux
 
-Have Python 3.8 or later? [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed.
+Try it locally with Python 3.8 or later. No agent installation, account or robot required.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/70fc34e65ea62f67172e9426d379fc51e2d84c36/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/b2e58b57cf093d67c05c4ec9daf0227002abd385/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
 
-SHA-256 `0ae31f6392296a25dc4997818f69275c92d9ac65fcea957ae53da49e1fbf3d46`
+SHA-256 `31ebaffeddfa26368f7009eb147e4767a62c289237da208b0a43d848fb1d444a`
 
-| Terminal | Check SHA-256 | Send once |
+| Terminal | Check SHA-256 | Preview offline |
 | --- | --- | --- |
-| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py` |
-| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py` |
-| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py` |
+| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --preview 10` |
+| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --preview 10` |
+| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --preview 10` |
 
-**Want to see a battery reading?** Add `--battery` to the command in the last column. Run `py -3 -I first_ping.py --battery` on Windows or `python3 -I first_ping.py --battery` on macOS and Linux. After the robot ID, enter a whole number from 0 to 100, such as `73`. Check the preview before confirming. Open the printed link and look for 73% on the test robot. The default command clears the current battery reading.
+**Is 10% critical?** The command prints a sample payload and the alert level for a fresh heartbeat. At 10% you should see **warning**. Change `10` to `9` (critical), then `20` (normal). The preview never asks for a token or sends data. If an older copy lacks `--preview`, download the file above and check its SHA-256 again.
+
+**Send once to Fleet.** [Create a dedicated test robot](https://app.vnrobo.com/en/onboarding/robot) in the correct workspace. Copy its setup URL or numeric ID. Ask a workspace admin to create a **Device Token** under **Device access**. Save it when first displayed. Run `py -3 -I first_ping.py` on Windows or `python3 -I first_ping.py` on macOS and Linux. This replaces current telemetry, including battery and location.
+
+**Want to see a battery reading?** Add `--battery` to the send command above. Run `py -3 -I first_ping.py --battery` on Windows or `python3 -I first_ping.py --battery` on macOS and Linux. After the robot ID, enter a whole number from 0 to 100, such as `73`. Check the preview before confirming. Open the printed link and look for 73% on the test robot. The default command clears the current battery reading.
 
 Fleet stores the label `{"source":"first_ping.py"}` with each heartbeat from this example so reports can separate test activity.
 
