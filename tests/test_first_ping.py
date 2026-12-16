@@ -3,7 +3,7 @@ import io
 import json
 import runpy
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
@@ -48,6 +48,38 @@ class FirstPing(unittest.TestCase):
             except SystemExit as exc:
                 return out.getvalue() + str(exc)
         return out.getvalue()
+
+    def test_preview_is_offline_and_matches_the_send_body(self):
+        self.tty.return_value = False
+        for value, en, vi in [(0, "critical", "khẩn cấp"), (9, "critical", "khẩn cấp"),
+                              (10, "warning", "cảnh báo"), (19, "warning", "cảnh báo"),
+                              (20, "normal", "bình thường"), (100, "normal", "bình thường")]:
+            for flags, level, prefix in [([], en, "/en"), (["--vi"], vi, "")]:
+                with self.subTest(value=value, flags=flags), redirect_stdout(io.StringIO()) as output:
+                    PING["cli"](flags + ["--preview", str(value)])
+                    lines = output.getvalue().splitlines()
+                    self.assertIn("Không gửi dữ liệu" if flags else "Nothing sent", lines[0])
+                    self.assertEqual(lines[1].encode(), PING["heartbeat_body"](value))
+                    self.assertEqual(json.loads(lines[1])["batteryLevel"], value)
+                    self.assertIn(f": {level}.", lines[2])
+                    self.assertTrue(lines[3].endswith(f"https://app.vnrobo.com{prefix}/onboarding/robot"))
+        self.input.assert_not_called()
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_invalid_preview_never_enters_send_mode(self):
+        for args in [[], ["--battery"], ["10", "--battery"], ["101"], ["1.5"], ["-1"], [""]]:
+            with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                PING["cli"](["--preview"] + args)
+        self.input.assert_not_called()
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_default_warns_before_confirmation(self):
+        self.input.side_effect = ["42", "NO"]
+        self.assertIn("battery reading will be cleared", self.invoke())
+        self.secret.assert_not_called()
+        self.https.assert_not_called()
 
     def test_post_once(self):
         self.assertIn("/en/dashboard/robots/42", self.invoke())

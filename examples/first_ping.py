@@ -1,4 +1,4 @@
-"""Send one online heartbeat to a dedicated Fleet test robot. Standard library only."""
+"""Preview a battery reading offline or send one heartbeat to a dedicated Fleet test robot."""
 
 import argparse
 import getpass
@@ -22,12 +22,16 @@ def robot_number(value):
     return None
 
 
-def send(robot, token, battery=None):
+def heartbeat_body(battery):
     # Fleet excludes this exact marker when measuring activity outside test tools.
     payload = {"status": "online", "payload": '{"source":"first_ping.py"}'}
     if battery is not None:
         payload["batteryLevel"] = battery
-    body = json.dumps(payload, separators=(",", ":")).encode()
+    return json.dumps(payload, separators=(",", ":")).encode()
+
+
+def send(robot, token, battery=None):
+    body = heartbeat_body(battery)
     # Never follow a redirect or retry a write with an uncertain result.
     with closing(http.client.HTTPSConnection(HOST, timeout=10)) as conn:
         conn.request(
@@ -46,6 +50,31 @@ def send(robot, token, battery=None):
         return 200 if isinstance(data, dict) and data.get("success") is True else None
 
 
+def percentage(value, vi):
+    value = value.strip()
+    if not re.fullmatch(r"[0-9]{1,3}", value) or int(value) > 100:
+        sys.exit("Nhập số nguyên từ 0 đến 100. Chưa gửi dữ liệu." if vi else
+                 "Enter a whole number from 0 to 100. Nothing sent.")
+    return int(value)
+
+
+def preview(value, vi):
+    battery = percentage(value, vi)
+    # Fleet evaluates low battery on fresh online readings at strict thresholds.
+    if battery < 10:
+        level = "khẩn cấp" if vi else "critical"
+    elif battery < 20:
+        level = "cảnh báo" if vi else "warning"
+    else:
+        level = "bình thường" if vi else "normal"
+    print("Xem thử ngoại tuyến. Không gửi dữ liệu." if vi else "Offline preview. Nothing sent.")
+    print(heartbeat_body(battery).decode())
+    print(f"Pin {battery}% khi vừa nhận tín hiệu: {level}." if vi else
+          f"Battery {battery}% on a fresh heartbeat: {level}.")
+    path = "/onboarding/robot" if vi else "/en/onboarding/robot"
+    print(("Thiết lập robot thử: " if vi else "Set up a test robot: ") + f"https://{HOST}{path}")
+
+
 def main(vi, ask_battery=False):
     def text(en, vietnamese):
         return vietnamese if vi else en
@@ -57,15 +86,14 @@ def main(vi, ask_battery=False):
         sys.exit(text("Check the numeric robot ID.", "Kiểm tra lại ID robot dạng số."))
     battery = None
     if ask_battery:
-        value = input(text("Test battery (0-100): ", "Mức pin thử (0-100): ")).strip()
-        if not re.fullmatch(r"[0-9]{1,3}", value) or int(value) > 100:
-            sys.exit(text("Enter a whole number from 0 to 100. Nothing sent.",
-                          "Nhập số nguyên từ 0 đến 100. Chưa gửi dữ liệu."))
-        battery = int(value)
+        battery = percentage(input(text("Test battery (0-100): ", "Mức pin thử (0-100): ")), vi)
     print(text(f"Robot {robot} will appear online. This replaces current telemetry.",
                f"Robot {robot} sẽ hiện trực tuyến. Dữ liệu hiện tại sẽ bị thay thế."))
     if battery is not None:
         print(text(f"Test battery: {battery}%", f"Mức pin thử: {battery}%"))
+    else:
+        print(text("The current battery reading will be cleared.",
+                   "Mức pin hiện tại sẽ bị xóa."))
     if input(text("Type YES to send once: ", "Gõ YES để gửi một lần: ")) != "YES":
         print(text("Cancelled. Nothing sent.", "Đã hủy. Chưa gửi dữ liệu."))
         return
@@ -96,12 +124,21 @@ def main(vi, ask_battery=False):
     print(f"https://{HOST}{prefix}/dashboard/robots/{robot}")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+
+def cli(argv):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--vi", action="store_true", help="Tiếng Việt")
-    parser.add_argument("--battery", action="store_true", help="Prompt for a test battery percentage")
-    args = parser.parse_args()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview", metavar="PERCENT", help="Preview 0-100 offline without a token")
+    mode.add_argument("--battery", action="store_true", help="Prompt for a test battery percentage")
+    args = parser.parse_args(argv)
+    if args.preview is not None:
+        return preview(args.preview, args.vi)
+    main(args.vi, args.battery)
+
+
+if __name__ == "__main__":
     try:
-        main(args.vi, args.battery)
+        cli(sys.argv[1:])
     except (EOFError, KeyboardInterrupt):
         sys.exit(130)
