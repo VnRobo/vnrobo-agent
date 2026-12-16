@@ -58,7 +58,7 @@ def percentage(value, vi):
     return int(value)
 
 
-def preview(value, vi):
+def preview(value, vi, age=None):
     battery = percentage(value, vi)
     # Fleet evaluates low battery on fresh online readings at strict thresholds.
     if battery < 10:
@@ -68,9 +68,21 @@ def preview(value, vi):
     else:
         level = "bình thường" if vi else "normal"
     print("Xem thử ngoại tuyến. Không gửi dữ liệu." if vi else "Offline preview. Nothing sent.")
-    print(heartbeat_body(battery).decode())
-    print(f"Pin {battery}% khi vừa nhận tín hiệu: {level}." if vi else
-          f"Battery {battery}% on a fresh heartbeat: {level}.")
+    if age is None:
+        print(heartbeat_body(battery).decode())
+        print(f"Pin {battery}% khi vừa nhận tín hiệu: {level}." if vi else
+              f"Battery {battery}% on a fresh heartbeat: {level}.")
+    else:
+        # Match the Fleet sample at whole minutes, including the five-minute boundary.
+        if age > 5:
+            print(f"Mất tín hiệu {age} phút. Pin lần cuối: {battery}%. Chưa rõ mức pin hiện tại." if vi else
+                  f"No heartbeat for {age} min. Last known battery: {battery}%. Current level unknown.")
+        else:
+            print(f"Pin {battery}% cách đây {age} phút: {level}." if vi else
+                  f"Battery {battery}% reported {age} min ago: {level}.")
+        sample = "/" if vi else "/en"
+        print(("Xem mô phỏng: " if vi else "View simulation: ") +
+              f"https://{HOST}{sample}#fleet-sample/{battery}/{age}")
     path = "/onboarding/robot" if vi else "/en/onboarding/robot"
     print(("Thiết lập robot thử: " if vi else "Set up a test robot: ") + f"https://{HOST}{path}")
 
@@ -131,9 +143,17 @@ def cli(argv):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preview", metavar="PERCENT", help="Preview 0-100 offline without a token")
     mode.add_argument("--battery", action="store_true", help="Prompt for a test battery percentage")
+    parser.add_argument("--age-minutes", metavar="MINUTES",
+                        help="Simulate 0-10 minutes since the last heartbeat, with --preview only")
     args = parser.parse_args(argv)
+    age = args.age_minutes
+    if age is not None:
+        if args.preview is None or not re.fullmatch(r"[0-9]|10", age):
+            parser.error("Dùng --age-minutes với --preview và số nguyên 0–10." if args.vi else
+                         "Use --age-minutes with --preview and a whole number from 0 to 10.")
+        age = int(age)
     if args.preview is not None:
-        return preview(args.preview, args.vi)
+        return preview(args.preview, args.vi, age)
     main(args.vi, args.battery)
 
 
