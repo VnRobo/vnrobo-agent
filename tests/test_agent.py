@@ -1,8 +1,10 @@
+import io
 import json
 import logging
 import os
 import threading
 import unittest
+from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
@@ -129,16 +131,50 @@ class HeartbeatContract(unittest.TestCase):
                 self.agent().send_heartbeat(battery=battery)
         self.assertEqual([], self.server.seen)
 
+    def test_setup_and_detail_urls_only_supply_the_numeric_id(self):
+        for language in ("", "en/"):
+            for route in ("onboarding/robot?robot=", "dashboard/robots/"):
+                url = f"https://app.vnrobo.com/{language}{route}42"
+                agent = VnRoboAgent(robot_id=url, device_token=TOKEN)
+                self.assertEqual(agent.endpoint, "https://app.vnrobo.com/api/robots/42/heartbeat")
+        for value in ("http://app.vnrobo.com/dashboard/robots/42",
+                      "https://other.example/dashboard/robots/42",
+                      "https://app.vnrobo.com/onboarding/robot?robot=42&robot=43",
+                      "https://app.vnrobo.com/dashboard/robots/42#notes",
+                      "https://app.vnrobo.com/dashboard/robots/2147483648"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                VnRoboAgent(robot_id=value, device_token=TOKEN)
+        self.assertEqual([], self.server.seen)
+
+    def test_ping_shows_dashboard_only_after_confirmation(self):
+        url = "https://app.vnrobo.com/en/onboarding/robot?robot=42"
+        env = {"VNROBO_ROBOT_ID": url, "VNROBO_DEVICE_TOKEN": TOKEN}
+        with patch.dict(os.environ, env), patch("sys.argv", ["vnrobo-agent", "ping"]):
+            for accepted in (False, True):
+                output = io.StringIO()
+                with patch.object(VnRoboAgent, "send_heartbeat", return_value=accepted), redirect_stdout(output):
+                    if accepted:
+                        main()
+                    else:
+                        with self.assertRaises(SystemExit):
+                            main()
+                self.assertEqual("https://app.vnrobo.com/dashboard/robots/42" in output.getvalue(), accepted)
+                self.assertNotIn(TOKEN, output.getvalue())
+
     def test_cli_uses_environment_credentials_and_propagates_failure(self):
         self.server.responses = [(401, b"{}"), (200, b'{"success":true}')]
         env = {"VNROBO_ROBOT_ID": "42", "VNROBO_DEVICE_TOKEN": TOKEN}
-        argv = ["vnrobo-agent", "ping", "--base-url", self.base_url]
-        with patch.dict(os.environ, env), patch("sys.argv", argv):
+        argv = ["vnrobo-agent", "ping", "--base-url", self.base_url,
+                "--robot-id", "https://app.vnrobo.com/dashboard/robots/27"]
+        output = io.StringIO()
+        with patch.dict(os.environ, env), patch("sys.argv", argv), redirect_stdout(output):
             with self.assertRaises(SystemExit) as failed:
                 main()
             self.assertEqual(1, failed.exception.code)
             main()
         self.assertEqual(2, len(self.server.seen))
+        self.assertEqual([item[0] for item in self.server.seen], ["/api/robots/27/heartbeat"] * 2)
+        self.assertNotIn("app.vnrobo.com", output.getvalue())
 
     def test_legacy_environment_value_is_not_used_as_device_credential(self):
         env = {"VNROBO_ROBOT_ID": "42", "VNROBO_API_KEY": TOKEN}

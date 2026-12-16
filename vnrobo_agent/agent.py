@@ -45,12 +45,17 @@ class VnRoboAgent:
     ):
         candidate_id = os.environ.get("VNROBO_ROBOT_ID", "") if robot_id is None else robot_id
         identifier = str(candidate_id) if type(candidate_id) in (int, str) else ""
-        if not re.fullmatch(r"[1-9][0-9]{0,9}", identifier) or int(identifier) > MAX_ROBOT_ID:
+        # A copied Fleet link identifies a robot. Never use it as the request origin.
+        match = re.fullmatch(
+            r"(?:https://app\.vnrobo\.com/(?:en/)?(?:onboarding/robot\?robot=|dashboard/robots/))?"
+            r"([1-9][0-9]{0,9})", identifier
+        )
+        if not match or int(match[1]) > MAX_ROBOT_ID:
             raise ValueError(
-                "Set VNROBO_ROBOT_ID or pass the numeric ID from the robot's dashboard URL "
+                "Set VNROBO_ROBOT_ID or pass a Fleet setup link, robot detail URL or numeric ID "
                 "(1–2147483647)."
             )
-        self.robot_id = identifier
+        self.robot_id = match[1]
 
         token = os.environ.get("VNROBO_DEVICE_TOKEN", "") if device_token is None else device_token
         if not isinstance(token, str) or not re.fullmatch(r"vnr_[A-Za-z0-9_-]{43}", token):

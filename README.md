@@ -133,6 +133,8 @@ For [ros2_heartbeat.py](examples/ros2_heartbeat.py), source ROS 2 Humble and use
 
 For development only, install this checkout with `python3 -m pip install .` in a separate virtual environment. From the repository root, run `python3 -I examples/local_trial.py` in that environment. The receiver on 127.0.0.1 must confirm both simulated readings (75% and 74%). This step needs no robot, account or token and creates no Fleet records.
 
+With this candidate, you can also copy a robot setup or details URL into `VNROBO_ROBOT_ID` or pass it as `--robot-id`. For example, `https://app.vnrobo.com/en/onboarding/robot?robot=42` identifies robot 42. Only the number is used. A confirmed `vnrobo-agent ping` on the default service prints a link to that robot. The published 0.1.2 wheel still needs the number.
+
 For a live integration, use a test robot with its numeric ID in `VNROBO_ROBOT_ID` and a token supplied through your secret manager in `VNROBO_DEVICE_TOKEN`. The client retries connection timeouts only. If a response is lost or the server returns an error, check Fleet before sending another reading.
 
 ```python

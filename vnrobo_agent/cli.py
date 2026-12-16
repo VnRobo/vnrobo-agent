@@ -21,7 +21,7 @@ def main() -> None:
     start = subparsers.add_parser("start", help="Start sending heartbeats")
     ping = subparsers.add_parser("ping", help="Send one test heartbeat")
     for command in (start, ping):
-        command.add_argument("--robot-id", help="Numeric robot ID (or set VNROBO_ROBOT_ID)")
+        command.add_argument("--robot-id", help="Robot ID or Fleet setup/detail URL (or set VNROBO_ROBOT_ID)")
         command.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Fleet Monitor origin")
     start.add_argument("--interval", type=int, default=60, help="Heartbeat interval in seconds")
 
@@ -39,6 +39,8 @@ def main() -> None:
     if args.command == "ping":
         if agent.send_heartbeat():
             print("Fleet Monitor accepted the heartbeat.")
+            if agent.base_url == DEFAULT_BASE_URL:
+                print(f"{DEFAULT_BASE_URL}/dashboard/robots/{agent.robot_id}")
             return
         parser.exit(1, "Fleet Monitor did not confirm the heartbeat. Check logs.\n")
 
