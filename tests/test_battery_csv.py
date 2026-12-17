@@ -20,7 +20,7 @@ def reading(fraction, sec=0, present=True):
 class BatteryCSV(unittest.TestCase):
     def test_requires_one_stable_battery_source(self):
         endpoint = SimpleNamespace(topic_type="sensor_msgs/msg/BatteryState", endpoint_gid=[1, 2])
-        msg = SimpleNamespace(serial_number="private", location="left", header=SimpleNamespace(frame_id="pack"))
+        msg = SimpleNamespace(present=True, serial_number="private", location="left", header=SimpleNamespace(frame_id="pack"))
         source = exporter["BatterySource"]()
         source.check([endpoint], msg)
         source.check([endpoint], msg)
@@ -34,6 +34,26 @@ class BatteryCSV(unittest.TestCase):
                 with self.assertRaises(exporter["AmbiguousSource"]) as err:
                     source.check([endpoint], msg)
                 self.assertNotIn("private", str(err.exception))
+
+    def test_absence_does_not_set_or_reset_pack_labels(self):
+        endpoint = SimpleNamespace(topic_type="sensor_msgs/msg/BatteryState", endpoint_gid=[1, 2])
+        empty = SimpleNamespace(present=False, serial_number="", location="", header=SimpleNamespace(frame_id=""))
+        pack = SimpleNamespace(present=True, serial_number="a", location="left", header=SimpleNamespace(frame_id="pack"))
+        source = exporter["BatterySource"]()
+        for msg in (empty, pack, empty, pack, empty):
+            source.check([endpoint], msg)
+        with patch.object(pack, "serial_number", "b"), self.assertRaises(exporter["AmbiguousSource"]):
+            source.check([endpoint], pack)
+
+    def test_publisher_must_stay_unique_even_during_absence(self):
+        first = SimpleNamespace(topic_type="sensor_msgs/msg/BatteryState", endpoint_gid=[1])
+        other = SimpleNamespace(topic_type="sensor_msgs/msg/BatteryState", endpoint_gid=[2])
+        empty = SimpleNamespace(present=False, serial_number="", location="", header=SimpleNamespace(frame_id=""))
+        source = exporter["BatterySource"]()
+        source.check([first], empty)
+        for publishers in ([], [first, other], [other]):
+            with self.assertRaises(exporter["AmbiguousSource"]):
+                source.check(publishers, empty)
 
     def test_fraction_and_rounding(self):
         capture = Capture(101, 1)
