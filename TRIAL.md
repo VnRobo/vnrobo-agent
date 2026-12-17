@@ -4,6 +4,42 @@
 
 **Trên trình duyệt** · [Chạy bài Python trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU. Google có thể yêu cầu đăng nhập. Không cần tài khoản Fleet. Không nhập Device Token vào Colab.
 
+## Offline CSV
+
+**Which readings need attention?** With Python 3.8+ you can check a battery log without installing packages, signing in or starting a server. Save [local_trial.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/9b1097cdd0a54fd4205bf0d0c6f5eae1a8e5c6d9/examples/local_trial.py) once. Verify its SHA-256 below before running it. The analysis works offline.
+
+**Lần đo nào cần chú ý?** Với Python 3.8+, bạn có thể kiểm tra nhật ký pin mà không cần cài thư viện, đăng nhập hay mở máy chủ. Tải [local_trial.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/9b1097cdd0a54fd4205bf0d0c6f5eae1a8e5c6d9/examples/local_trial.py) một lần. Đối chiếu SHA-256 bên dưới trước khi chạy. Sau đó bạn có thể phân tích ngoại tuyến.
+
+SHA-256 `dc16947186f16c48a3a9a4c1f26812475b0c13d22dd74930a5af9f01bac4a7e6`
+
+Save this example as `battery.csv` next to the script. Use a new folder to keep your own logs safe.
+Lưu ví dụ này thành `battery.csv` cạnh tệp Python trong một thư mục mới để tránh ghi đè dữ liệu.
+
+```csv
+batteryLevel
+20
+10
+9
+45
+0
+```
+
+Linux / macOS
+
+```sh
+python3 -I -S local_trial.py --analyze battery.csv
+```
+
+Windows PowerShell
+
+```powershell
+py -3 -I -S local_trial.py --analyze battery.csv
+```
+
+Readings 2 and 3 form one low-battery episode. Reading 4 reaches at least 20% and ends it. Reading 5 starts a second episode with no recovery in the file. Each row is treated as fresh. The file has no timestamps, so the report cannot measure duration. To test heartbeat delivery locally, continue with [Python](#python).
+
+Lần đo 2 và 3 thuộc cùng một đợt pin yếu. Lần 4 đạt từ 20% trở lên nên kết thúc đợt này. Lần 5 mở đợt mới, chưa thấy phục hồi trong tệp. Mỗi dòng được xem như một số đo mới. Tệp không có mốc thời gian nên không tính được thời lượng. Để thử gửi heartbeat trên máy, xem [Python](#python).
+
 ## On Linux · Trên máy Linux
 
 **Choose one exercise.** Both run a local HTTP receiver with simulated data. Downloads need internet access. No account, robot or Device Token is required. Use Bash in a new empty directory for each exercise. Stop if a SHA-256 check fails.
@@ -25,8 +61,8 @@ Trên Linux có Python 3, venv, curl và sha256sum, chạy khối lệnh sau. G�
   printf '%s  %s\n' 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4 "$file" | sha256sum -c -
   python3 -m venv .venv-vnrobo
   .venv-vnrobo/bin/python -m pip install "./$file"
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/47443420ed67ecadf70a4ca09ab505ff1e39f296/examples/local_trial.py -o local_trial.py
-  printf '%s  %s\n' e6f6ac2821216c6adc713920d0ecc8dc76ab12efa6156ad45e748b65f10644e7 local_trial.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/9b1097cdd0a54fd4205bf0d0c6f5eae1a8e5c6d9/examples/local_trial.py -o local_trial.py
+  printf '%s  %s\n' dc16947186f16c48a3a9a4c1f26812475b0c13d22dd74930a5af9f01bac4a7e6 local_trial.py | sha256sum -c -
   .venv-vnrobo/bin/python -I local_trial.py
 )
 ```
