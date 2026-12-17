@@ -98,7 +98,7 @@ class Receiver(BaseHTTPRequestHandler):
 
 
 def trial(csv_path=None):
-    if __version__ != "0.1.2":
+    if __version__ not in ("0.1.2", "0.2.0"):
         print("Install the verified 0.1.2 wheel from the README first.", file=sys.stderr)
         return 2
 

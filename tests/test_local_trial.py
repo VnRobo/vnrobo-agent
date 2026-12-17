@@ -44,6 +44,32 @@ class TrialTests(unittest.TestCase):
                 server.assert_not_called()
 
 
+    def test_installed_agent_delivers_both_readings_without_credentials(self):
+        output = io.StringIO()
+        env = {
+            "VNROBO_DEVICE_TOKEN": "unused",
+            "VNROBO_ROBOT_ID": "99",
+            "VNROBO_ORG_ID": "unused",
+            "HTTP_PROXY": "http://127.0.0.1:1",
+        }
+        with patch.dict("os.environ", env), redirect_stdout(output), self.assertRaises(SystemExit) as result:
+            runpy.run_path(str(EXAMPLE), run_name="__main__")
+        self.assertEqual(result.exception.code, 0)
+        self.assertEqual(output.getvalue().splitlines(), [
+            "Local robot 42 | reading 1 | battery 75% | confirmed",
+            "Local robot 42 | reading 2 | battery 74% | confirmed",
+            "Local check passed. No Fleet record was created.",
+        ])
+
+    def test_installed_agent_replays_csv_with_fleet_thresholds(self):
+        self.file.write_text("batteryLevel\n20\n10\n9\n45\n")
+        output = io.StringIO()
+        with patch("sys.argv", [str(EXAMPLE), "--csv", str(self.file)]), redirect_stdout(output), self.assertRaises(SystemExit) as result:
+            runpy.run_path(str(EXAMPLE), run_name="__main__")
+        self.assertEqual(result.exception.code, 0)
+        self.assertEqual(output.getvalue().count("| confirmed"), 4)
+        self.assertIn("critical=1 | warning=1 | normal=2", output.getvalue())
+
     def test_legacy_agent_stops_before_binding(self):
         with patch("vnrobo_agent.__version__", "0.1.0"), patch("http.server.ThreadingHTTPServer") as server:
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:

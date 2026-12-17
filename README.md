@@ -1,6 +1,6 @@
 # VnRobo Fleet Monitor for Python
 
-**Connecting a robot today?** Send once with Python below or use the verified **0.1.2 wheel** for recurring reports. The source on this branch and the 0.1.0 package on PyPI use an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
+**Connecting a robot today?** Send once with Python below or use the verified **0.1.2 wheel** for recurring reports. The 0.1.0 package on PyPI uses an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
 
 [Set up a robot](https://app.vnrobo.com/en/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)
 
@@ -143,6 +143,38 @@ To keep the same test robot online, type `start` and press Enter at that prompt.
 Download [basic_usage.py](examples/basic_usage.py) next to the virtual environment. In the second block above, replace only `"$agent" ping --robot-id="$robot_id"` with `VNROBO_ROBOT_ID="$robot_id" .venv-vnrobo/bin/python basic_usage.py` and press Enter at the reporting prompt. This sends one heartbeat for the test robot.
 
 For [ros2_heartbeat.py](examples/ros2_heartbeat.py), source ROS 2 Humble and use the system Python with `python3 -m venv --system-site-packages .venv-vnrobo` in step 1. Set `VNROBO_DEVICE_TOKEN` via your secret manager and `VNROBO_ROBOT_ID` to the numeric test robot ID. Run `.venv-vnrobo/bin/python ros2_heartbeat.py` as the only sender. It sends a heartbeat every 30 seconds. Each heartbeat includes the latest valid `/battery` sample at most once, within one interval of its ROS timestamp. Use the same ROS clock as the publisher. For a zero timestamp the node uses receipt time. If no fresh reading arrives, Fleet clears the current battery level while the node keeps reporting online. Location is off by default. Only add `--ros-args -p fix_topic:=/fix` to share recent geographic fixes from a NavSatFix topic.
+
+## Testing the 0.2.0 source candidate
+
+For development only, install this checkout with `python3 -m pip install .` in a separate virtual environment. From the repository root, run `python3 -I examples/local_trial.py` in that environment. The receiver on 127.0.0.1 must confirm both simulated readings (75% and 74%). This step needs no robot, account or token and creates no Fleet records.
+
+With this candidate, you can also copy a robot setup or details URL into `VNROBO_ROBOT_ID` or pass it as `--robot-id`. For example, `https://app.vnrobo.com/en/onboarding/robot?robot=42` identifies robot 42. Only the number is used. A confirmed `vnrobo-agent ping` on the default service prints a link to that robot. The published 0.1.2 wheel still needs the number.
+
+For a live integration, use a test robot with its numeric ID in `VNROBO_ROBOT_ID` and a token supplied through your secret manager in `VNROBO_DEVICE_TOKEN`. The client retries connection timeouts only. If a response is lost or the server returns an error, check Fleet before sending another reading.
+
+```python
+from vnrobo_agent import VnRoboAgent
+
+agent = VnRoboAgent()  # VNROBO_ROBOT_ID and VNROBO_DEVICE_TOKEN
+accepted = agent.send_heartbeat(
+    status="online",
+    battery=73,
+    location={"lat": 21.0285, "lng": 105.8542},
+    payload={"task": "picking"},
+)
+if not accepted:
+    raise RuntimeError("Fleet Monitor did not confirm the heartbeat.")
+```
+
+Accepted statuses are `online`, `offline` and `error`. Battery is a percentage from 0 to 100, rounded to the nearest whole number with ties rounded up. Additional JSON-serializable data goes in `payload`. Call `agent.start()` and `agent.stop()` to send periodic status-only heartbeats from an existing program.
+
+## Migrating from 0.1
+
+- Replace `api_key`, `--api-key` and `VNROBO_API_KEY` with a per-robot token. Python accepts `device_token` or `VNROBO_DEVICE_TOKEN`. The CLI reads `VNROBO_DEVICE_TOKEN`.
+- Replace a robot name or serial number with its numeric dashboard ID. The SDK posts to `/api/robots/{id}/heartbeat`. For a self-hosted service, pass its origin as `base_url` in Python or `--base-url` in the CLI.
+- Replace the `metadata` argument with `payload` and map custom statuses to the three accepted values.
+
+See the [developer documentation](https://vnrobo.com/en/docs) for the REST API and additional examples.
 
 ## License
 
