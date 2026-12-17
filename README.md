@@ -136,7 +136,7 @@ After a successful ping, the terminal waits up to 30 seconds for your choice. Pr
 
 **See a battery reading in Fleet.** Only on a dedicated test robot, type `sample` and press Enter to send another heartbeat with a simulated 75% battery level and exit. Follow the terminal link or find the robot in the [robot list](https://app.vnrobo.com/en/dashboard/robots). Reload the detail page if it was already open. Expect 75% unless a newer reading arrived. The next heartbeat without a battery reading clears the current level.
 
-To keep the same test robot online, type `start` and press Enter at that prompt. Leave the terminal open. The next heartbeat goes out after 60 seconds, then once a minute. Reload the robot details to check that the timestamp advances. Stop with Ctrl+C. Use one sender per robot. For ROS 2, [try the Humble kit and connect a test robot](TRIAL.md#ros-2-humble).
+To keep the same test robot online, type `start` and press Enter at that prompt. Leave the terminal open. The next heartbeat goes out after 60 seconds, then once a minute. Reload the robot details to check that the timestamp advances. Stop with Ctrl+C. Use one sender per robot. For ROS 2, [run six local Humble tests and connect a test robot](TRIAL.md#ros-2-humble).
 
 ## 4. Run the examples with the installed wheel
 
