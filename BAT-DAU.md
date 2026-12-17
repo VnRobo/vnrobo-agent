@@ -13,15 +13,28 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c0ad8c4205f3f7f8de222bfe84216df5d83d26fa/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Tải first_ping.py](https://app.vnrobo.com/downloads/first_ping-1.py) từ Fleet vào thư mục trống. Mở terminal tại đó. Kiểm tra tên tệp là `first_ping.py`, kể cả phần mở rộng. Bản tải có thêm giấy phép MIT ở cuối nên mã SHA-256 khác tệp nguồn trong kho này.
 
-SHA-256 `968f552d207b7ea33c07c85dfbf54e3d0908bb19b11c0dcc12b91d66d76500f4`
+**1. Kiểm tra tệp trước khi chạy.** Chọn lệnh theo hệ điều hành. Lệnh chỉ đọc tệp để đối chiếu SHA-256. Chỉ tiếp tục khi thấy `OK`. Nếu thấy `STOP` hoặc lỗi, kiểm tra lại thư mục và tải lại từ liên kết trên.
 
-| Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
-| --- | --- | --- |
-| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --vi --preview 10` |
-| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
-| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
+Windows PowerShell
+
+```powershell
+py -3 -I -S -c "import hashlib,sys; h=hashlib.sha256(open('first_ping.py','rb').read(65537)).hexdigest(); sys.exit('STOP') if h!='594c62c1520bb63d4b771a233391b1603133d395af8e652bd81aa6e02fa8ceff' else print('OK')"
+```
+
+macOS / Linux
+
+```sh
+python3 -I -S -c "import hashlib,sys; h=hashlib.sha256(open('first_ping.py','rb').read(65537)).hexdigest(); sys.exit('STOP') if h!='594c62c1520bb63d4b771a233391b1603133d395af8e652bd81aa6e02fa8ceff' else print('OK')"
+```
+
+**2. Xem thử ngoại tuyến.**
+
+| Terminal | Lệnh |
+| --- | --- |
+| Windows PowerShell | `py -3 -I first_ping.py --vi --preview 10` |
+| macOS / Linux | `python3 -I first_ping.py --vi --preview 10` |
 
 **Mức 10% có khẩn cấp không?** Lệnh trên chỉ in dữ liệu mẫu và mức cảnh báo nếu Fleet vừa nhận tín hiệu. Bạn sẽ thấy **cảnh báo** ở 10%. Thử thay `10` bằng `9` (khẩn cấp) rồi `20` (bình thường). Máy không hỏi token hay gửi dữ liệu. Nếu phiên bản cũ chưa có `--preview` hoặc `--age-minutes`, tải lại tệp từ liên kết trên và kiểm tra SHA-256.
 

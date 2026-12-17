@@ -16,15 +16,28 @@
 
 Try it locally with Python 3.8 or later. No agent installation, account or robot required.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c0ad8c4205f3f7f8de222bfe84216df5d83d26fa/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://app.vnrobo.com/downloads/first_ping-1.py) from Fleet into an empty folder. Open a terminal there. Check the full filename, including the extension, is `first_ping.py`. The download includes the MIT notice at the end, so its SHA-256 differs from the source file in this repository.
 
-SHA-256 `968f552d207b7ea33c07c85dfbf54e3d0908bb19b11c0dcc12b91d66d76500f4`
+**1. Check the file before running it.** Choose the command for your system. It reads the file to check SHA-256 without running it. Continue only if you see `OK`. If you see `STOP` or an error, check your folder and download again from the link above.
 
-| Terminal | Check SHA-256 | Preview offline |
-| --- | --- | --- |
-| Windows PowerShell | `Get-FileHash .\first_ping.py -Algorithm SHA256` | `py -3 -I first_ping.py --preview 10` |
-| macOS | `shasum -a 256 first_ping.py` | `python3 -I first_ping.py --preview 10` |
-| Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --preview 10` |
+Windows PowerShell
+
+```powershell
+py -3 -I -S -c "import hashlib,sys; h=hashlib.sha256(open('first_ping.py','rb').read(65537)).hexdigest(); sys.exit('STOP') if h!='594c62c1520bb63d4b771a233391b1603133d395af8e652bd81aa6e02fa8ceff' else print('OK')"
+```
+
+macOS / Linux
+
+```sh
+python3 -I -S -c "import hashlib,sys; h=hashlib.sha256(open('first_ping.py','rb').read(65537)).hexdigest(); sys.exit('STOP') if h!='594c62c1520bb63d4b771a233391b1603133d395af8e652bd81aa6e02fa8ceff' else print('OK')"
+```
+
+**2. Preview offline.**
+
+| Terminal | Command |
+| --- | --- |
+| Windows PowerShell | `py -3 -I first_ping.py --preview 10` |
+| macOS / Linux | `python3 -I first_ping.py --preview 10` |
 
 **Is 10% critical?** The command prints a sample payload and the alert level for a fresh heartbeat. At 10% you should see **warning**. Change `10` to `9` (critical), then `20` (normal). The preview never asks for a token or sends data. If an older copy lacks `--preview` or `--age-minutes`, download the file above and check its SHA-256 again.
 
