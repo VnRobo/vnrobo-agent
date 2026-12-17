@@ -13,9 +13,9 @@ Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể
 
 Dùng Python 3.8 trở lên để xem thử trên máy. Không cần cài agent, đăng ký hay có robot.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/850bc5f8c87c928d82eaea07e02d29ed02999fed/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c0ad8c4205f3f7f8de222bfe84216df5d83d26fa/examples/first_ping.py) bằng cách lưu liên kết vào thư mục trống. Mở terminal tại đó. Đối chiếu SHA-256 bên dưới trước khi chạy. Nếu khác, dừng lại.
 
-SHA-256 `a9afd63efb17d2a4a18793fbb80be19ceedfd82a63b602feb06c71b3673e1894`
+SHA-256 `968f552d207b7ea33c07c85dfbf54e3d0908bb19b11c0dcc12b91d66d76500f4`
 
 | Terminal | Xem SHA-256 | Xem thử ngoại tuyến |
 | --- | --- | --- |
@@ -24,6 +24,8 @@ SHA-256 `a9afd63efb17d2a4a18793fbb80be19ceedfd82a63b602feb06c71b3673e1894`
 | Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --vi --preview 10` |
 
 **Mức 10% có khẩn cấp không?** Lệnh trên chỉ in dữ liệu mẫu và mức cảnh báo nếu Fleet vừa nhận tín hiệu. Bạn sẽ thấy **cảnh báo** ở 10%. Thử thay `10` bằng `9` (khẩn cấp) rồi `20` (bình thường). Máy không hỏi token hay gửi dữ liệu. Nếu phiên bản cũ chưa có `--preview` hoặc `--age-minutes`, tải lại tệp từ liên kết trên và kiểm tra SHA-256.
+
+**Xem cùng mức pin trên Fleet.** Khi có mạng, mở liên kết **Xem mô phỏng** mà lệnh vừa in. Ở mức 10% và 0 phút, thử giảm pin xuống 9%. Bản mẫu không yêu cầu tài khoản và không thay đổi robot nào. Chỉ chọn **Thiết lập robot thử** khi bạn muốn đăng nhập để kết nối thiết bị.
 
 **Nếu robot ngừng gửi tín hiệu thì sao?** Giữ pin ở 9%. Chạy `python3 -I first_ping.py --vi --preview 9 --age-minutes 5` rồi đổi số cuối thành `6`. Trên Windows, thay `python3` bằng `py -3`. So sánh [phút thứ 5](https://app.vnrobo.com/#fleet-sample/9/5) với [phút thứ 6](https://app.vnrobo.com/#fleet-sample/9/6). Cảnh báo pin khẩn cấp chuyển thành cảnh báo mất tín hiệu. Lúc này 9% là số đo cuối cùng. Chỉ dùng số phút nguyên từ 0 đến 10 với `--preview`. Lệnh chạy ngoại tuyến. Mở liên kết nếu muốn xem cùng tình huống trên web.
 

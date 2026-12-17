@@ -84,9 +84,10 @@ def preview(value, vi, age=None):
         else:
             print(f"Pin {battery}% cách đây {age} phút: {level}." if vi else
                   f"Battery {battery}% reported {age} min ago: {level}.")
-        sample = "/" if vi else "/en"
-        print(("Xem mô phỏng: " if vi else "View simulation: ") +
-              f"https://{HOST}{sample}#fleet-sample/{battery}/{age}")
+    sample = "/" if vi else "/en"
+    minutes = 0 if age is None else age
+    print(("Xem mô phỏng: " if vi else "View simulation: ") +
+          f"https://{HOST}{sample}#fleet-sample/{battery}/{minutes}")
     path = "/onboarding/robot" if vi else "/en/onboarding/robot"
     print(("Thiết lập robot thử: " if vi else "Set up a test robot: ") + f"https://{HOST}{path}")
 
