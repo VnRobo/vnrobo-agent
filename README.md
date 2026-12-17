@@ -1,5 +1,7 @@
 # VnRobo Fleet Monitor for Python
 
+[Analyze a battery CSV offline with Python alone](TRIAL.md#offline-csv) · [Phân tích CSV pin ngoại tuyến chỉ với Python](TRIAL.md#offline-csv)
+
 **Connecting a robot today?** Send once with Python below or use the verified **0.1.2 wheel** for recurring reports. The source on this branch and the 0.1.0 package on PyPI use an older API key protocol. Fleet now requires a numeric robot ID and a Device Token. Never paste a Device Token into a command line, a source file or a GitHub issue.
 
 [Set up a robot](https://app.vnrobo.com/en/onboarding/robot) · [Fleet documentation](https://vnrobo.com/en/docs) · [Tài liệu tiếng Việt](https://vnrobo.com/docs) · [Gửi heartbeat đầu tiên](BAT-DAU.md)

@@ -1,5 +1,7 @@
 # Gửi heartbeat đầu tiên tới Fleet Monitor
 
+[Xem các đợt pin yếu từ CSV chỉ với Python, không cần cài SDK](TRIAL.md#offline-csv)
+
 Heartbeat là tín hiệu cho biết robot đang hoạt động. Bạn có thể gửi một tín hiệu từ máy tính trước khi cài agent lên robot.
 
 **Chưa có máy Linux?** [Thử gửi hai tín hiệu trong Colab](https://colab.research.google.com/github/VnRobo/vnrobo-colab-labs/blob/main/fleet_trial.ipynb) bằng CPU, không cần robot. Không nhập token vào notebook. Khi muốn kết nối Fleet, thử gửi một lần bằng Python trên máy của bạn.
