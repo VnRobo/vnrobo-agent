@@ -126,11 +126,24 @@ Máy nhận kiểm tra cả hai mẫu. Để thử tiếp với workspace và to
 ```bash
 (
   set -e
-  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/e1a4a8ecc0ca100b53c1fb7895199a59d0344146/examples/ros2_battery_csv.py -o ros2_battery_csv.py
-  printf '%s  %s\n' 8db2ad07153e0128a393e95ae66965dc26bcb9ebea77a9f639ce2c80f2bb877e ros2_battery_csv.py | sha256sum -c -
+  for path in battery.csv ros2_battery_csv.py local_trial.py; do
+    if [[ -e "$path" || -L "$path" ]]; then
+      echo "Use a new folder / Hãy dùng thư mục mới" >&2
+      exit 1
+    fi
+  done
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/f558dd5842c1377d15eebaf315807d8dc1f60092/examples/ros2_battery_csv.py -o ros2_battery_csv.py
+  printf '%s  %s\n' 2542b54ac594adbf90ec3e0f7ea1772fe5a2f4508363743449c11de5269061df ros2_battery_csv.py | sha256sum -c -
+  curl -fsS https://raw.githubusercontent.com/VnRobo/vnrobo-agent/9b1097cdd0a54fd4205bf0d0c6f5eae1a8e5c6d9/examples/local_trial.py -o local_trial.py
+  printf '%s  %s\n' dc16947186f16c48a3a9a4c1f26812475b0c13d22dd74930a5af9f01bac4a7e6 local_trial.py | sha256sum -c -
   python3 ros2_battery_csv.py battery.csv --topic /battery --count 10 --timeout 60
+  python3 -I -S local_trial.py --analyze battery.csv
 )
 ```
+
+After ten accepted readings, the terminal shows low-battery episodes and recovery by reading number. A message with `present=false` counts as skipped. It cannot set or clear the battery labels. A change of publisher or a different label on the next present battery still stops the capture. The two scripts can be reused offline in a new folder.
+
+Sau mười số đo hợp lệ, terminal hiển thị các đợt pin yếu và lần đo ghi nhận phục hồi. Bản tin `present=false` được tính vào số mẫu bỏ qua và không thay đổi nhãn pin đã ghi nhận. Nếu nguồn phát đổi hoặc pin xuất hiện lại với nhãn khác, công cụ vẫn dừng ghi. Bạn có thể dùng lại hai tệp Python trong thư mục mới khi không có internet.
 
 **Open the chart.** Download [fleet-battery.html](https://github.com/VnRobo/vnrobo-colab-labs/releases/tag/fleet-battery-v3), open it in a browser, switch to English and choose `battery.csv`. Or use the [Python trial](#battery-csv). Each row is a reading in arrival order. The chart cannot show time gaps or prove that the robot stayed connected.
 
