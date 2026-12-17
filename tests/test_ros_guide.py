@@ -37,7 +37,7 @@ class RosGuide(unittest.TestCase):
             curl.chmod(0o700)
             trial = BLOCKS[0].replace("source /opt/ros/humble/setup.bash", "touch started")
             result = subprocess.run(
-                ["bash", "-c", trial], cwd=tmp, capture_output=True, timeout=5,
+                ["bash", "-c", trial], check=False, cwd=tmp, capture_output=True, timeout=5,
                 env={"PATH": tmp + os.pathsep + os.defpath, "LC_ALL": "C"},
             )
             self.assertNotEqual(result.returncode, 0)
