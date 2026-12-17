@@ -16,9 +16,9 @@
 
 Try it locally with Python 3.8 or later. No agent installation, account or robot required.
 
-[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/850bc5f8c87c928d82eaea07e02d29ed02999fed/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
+[Download first_ping.py](https://raw.githubusercontent.com/VnRobo/vnrobo-agent/c0ad8c4205f3f7f8de222bfe84216df5d83d26fa/examples/first_ping.py) by saving the link in an empty folder. Open a terminal there. Compare the SHA-256 with the value below before running. Stop if it differs. No agent installation required.
 
-SHA-256 `a9afd63efb17d2a4a18793fbb80be19ceedfd82a63b602feb06c71b3673e1894`
+SHA-256 `968f552d207b7ea33c07c85dfbf54e3d0908bb19b11c0dcc12b91d66d76500f4`
 
 | Terminal | Check SHA-256 | Preview offline |
 | --- | --- | --- |
@@ -27,6 +27,8 @@ SHA-256 `a9afd63efb17d2a4a18793fbb80be19ceedfd82a63b602feb06c71b3673e1894`
 | Linux | `sha256sum first_ping.py` | `python3 -I first_ping.py --preview 10` |
 
 **Is 10% critical?** The command prints a sample payload and the alert level for a fresh heartbeat. At 10% you should see **warning**. Change `10` to `9` (critical), then `20` (normal). The preview never asks for a token or sends data. If an older copy lacks `--preview` or `--age-minutes`, download the file above and check its SHA-256 again.
+
+**See the same reading in Fleet.** When online, open the **View simulation** link printed by the command. At 10% and 0 minutes, try dropping the battery to 9%. The public sample needs no account and does not change any robot. Use **Set up a test robot** only when you want to sign in and connect a device.
 
 **What if the robot stops reporting?** Keep the battery at 9%. Run `python3 -I first_ping.py --preview 9 --age-minutes 5`, then change the last number to `6`. On Windows replace `python3` with `py -3`. Compare [minute 5](https://app.vnrobo.com/en#fleet-sample/9/5) with [minute 6](https://app.vnrobo.com/en#fleet-sample/9/6). The critical battery alert gives way to a missing heartbeat. Now 9% is only the last known reading. Use whole minutes from 0 to 10 with `--preview` only. The command runs offline. Open the link to see the same example in your browser.
 
