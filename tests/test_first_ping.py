@@ -62,7 +62,9 @@ class FirstPing(unittest.TestCase):
                     self.assertEqual(lines[1].encode(), PING["heartbeat_body"](value))
                     self.assertEqual(json.loads(lines[1])["batteryLevel"], value)
                     self.assertIn(f": {level}.", lines[2])
-                    self.assertTrue(lines[3].endswith(f"https://app.vnrobo.com{prefix}/onboarding/robot"))
+                    sample = prefix or "/"
+                    self.assertTrue(lines[3].endswith(f"https://app.vnrobo.com{sample}#fleet-sample/{value}/0"))
+                    self.assertTrue(lines[4].endswith(f"https://app.vnrobo.com{prefix}/onboarding/robot"))
         self.input.assert_not_called()
         self.secret.assert_not_called()
         self.https.assert_not_called()
