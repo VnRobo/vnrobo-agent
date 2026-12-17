@@ -49,7 +49,8 @@ def main():
                 for fraction, present in [(0.0, False), (float("nan"), True), (75.0, True)] + [
                     (v, True) for v in (0.0, 0.09, 0.10, 0.125, 0.19, 0.20, 1.0)
                 ]:
-                    msg = BatteryState(percentage=fraction, present=present, serial_number="fixture-only")
+                    msg = BatteryState(percentage=fraction, present=present,
+                                       serial_number="fixture-only" if present else "")
                     msg.header.stamp = node.get_clock().now().to_msg()
                     publisher.publish(msg)
                     time.sleep(0.08)
@@ -59,6 +60,12 @@ def main():
                 assert child.returncode == 0 and "Skipped 3" in output, output
             expected = "batteryLevel\n0\n9\n10\n13\n19\n20\n100\n"
             assert target.read_text() == expected
+            analysis = subprocess.run(
+                [sys.executable, "-I", "-S", str(SCRIPT.with_name("local_trial.py")), "--analyze", str(target)],
+                check=True, capture_output=True, text=True, timeout=10,
+            )
+            assert "critical=2 | warning=3 | normal=2" in analysis.stdout, analysis.stdout
+            assert "1–5 | min=0% | recovery / phục hồi=6" in analysis.stdout, analysis.stdout
             refuse = subprocess.run(cmd, check=False, capture_output=True, timeout=5)
             assert refuse.returncode == 2 and target.read_text() == expected
             other = node.create_publisher(BatteryState, topic, qos_profile_sensor_data)

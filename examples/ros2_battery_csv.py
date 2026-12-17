@@ -15,7 +15,8 @@ class AmbiguousSource(Exception):
 
 class BatterySource:
     def __init__(self):
-        self.identity = None
+        self.publisher = None
+        self.labels = None
 
     def check(self, publishers, msg):
         # Humble does not pass a publisher ID to this subscription callback.
@@ -23,12 +24,17 @@ class BatterySource:
         if len(publishers) != 1 or publishers[0].topic_type != "sensor_msgs/msg/BatteryState":
             raise AmbiguousSource
         gid = bytes(publishers[0].endpoint_gid)
-        if not any(gid):
+        if not any(gid) or (self.publisher is not None and gid != self.publisher):
             raise AmbiguousSource
-        identity = (gid, msg.serial_number, msg.location, msg.header.frame_id)
-        if self.identity is not None and self.identity != identity:
+        self.publisher = gid
+        # An empty slot can have blank metadata. Keep the last present pack's
+        # identity across gaps, just as the heartbeat sender does.
+        if not msg.present:
+            return
+        labels = (msg.serial_number, msg.location, msg.header.frame_id)
+        if self.labels is not None and labels != self.labels:
             raise AmbiguousSource
-        self.identity = identity
+        self.labels = labels
 
 
 class Capture:
