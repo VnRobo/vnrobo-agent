@@ -16,15 +16,33 @@ BLOCKS = re.findall(r"^```bash\n([\s\S]*?)^```", GUIDE.split("## ROS 2 Humble")[
 class RosGuide(unittest.TestCase):
     def test_verified_download(self):
         trial = BLOCKS[0]
-        self.assertIn("https://app.vnrobo.com/downloads/vnrobo-ros2-humble-2.zip", trial)
-        self.assertIn("e3c34c3400a5feadc2b70e0c689ce7a4dfdd4c2eb33913138c8e35d2f475a99c", trial)
-        self.assertLess(trial.index("sha256sum -c -"), trial.index("unzip -q"))
+        self.assertNotIn(".zip", trial)
         self.assertIn("ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=104", trial)
+        self.assertIn('https://app.vnrobo.com/downloads/$file', trial)
+        self.assertIn("file=vnrobo_agent-0.1.2-py3-none-any.whl", trial)
+        self.assertIn("9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4  vnrobo_agent-0.1.2-py3-none-any.whl", trial)
+        check = trial.index("sha256sum -c SHA256SUMS")
+        self.assertLess(trial.rindex("curl "), check)
+        self.assertLess(check, trial.index("pip install"))
+        self.assertLess(check, trial.index("python checked/tests"))
         for name in ("examples/ros2_heartbeat.py", "tests/ros2_loopback.py"):
             digest = hashlib.sha256((Path(__file__).resolve().parents[1] / name).read_bytes()).hexdigest()
-            self.assertIn(f"{digest} checked/{name} | sha256sum -c -", trial)
-            self.assertLess(trial.index(digest), trial.index("python checked/tests"))
+            self.assertLess(trial.index(f"{digest}  checked/{name}"), check)
         self.assertLess(BLOCKS[1].index("checked/examples/ros2_heartbeat.py"), BLOCKS[1].index("read -rp"))
+
+    def test_damaged_download_stops_before_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            curl = Path(tmp) / "curl"
+            curl.write_text('#!/bin/bash\nprintf damaged > "$4"\n')
+            curl.chmod(0o700)
+            trial = BLOCKS[0].replace("source /opt/ros/humble/setup.bash", "touch started")
+            result = subprocess.run(
+                ["bash", "-c", trial], cwd=tmp, capture_output=True, timeout=5,
+                env={"PATH": tmp + os.pathsep + os.defpath, "LC_ALL": "C"},
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout.count(b": FAILED"), 3)
+            self.assertFalse((Path(tmp) / "fleet-test/started").exists())
 
     def test_connect_after_trial(self):
         _, connect = BLOCKS

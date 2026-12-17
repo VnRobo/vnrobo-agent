@@ -135,37 +135,38 @@ Cần `present=true` và `percentage` từ 0 đến 1. Công cụ nhân với 10
 
 ## ROS 2 Humble
 
-Use Ubuntu 22.04 with ROS 2 Humble, Python 3.10, venv, curl and unzip. Run this in an isolated ROS environment away from real robot topics. The test publishes synthetic battery and GPS data.
+Use Ubuntu 22.04 with ROS 2 Humble, Python 3.10, python3-venv, curl, sensor_msgs and rcl_interfaces. Start in a fresh directory in Bash. Run this in an isolated ROS environment away from real robot topics. The test publishes synthetic battery and GPS data.
 
-Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, venv, curl và unzip. Bài thử phát dữ liệu pin và GPS giả lập. Chạy trong môi trường ROS tách biệt với các topic của robot thật.
+Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, python3-venv, curl, sensor_msgs và rcl_interfaces. Mở Bash trong thư mục mới. Bài thử phát dữ liệu pin và GPS giả lập. Chạy trong môi trường ROS tách biệt với các topic của robot thật.
 
 ```bash
 (
   set -e
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
-  curl -fsS https://app.vnrobo.com/downloads/vnrobo-ros2-humble-2.zip -o fleet.zip
-  printf '%s  %s\n' e3c34c3400a5feadc2b70e0c689ce7a4dfdd4c2eb33913138c8e35d2f475a99c fleet.zip | sha256sum -c -
   mkdir fleet-test
-  unzip -q fleet.zip -d fleet-test
   cd fleet-test
-  sha256sum -c SHA256SUMS
+  file=vnrobo_agent-0.1.2-py3-none-any.whl
+  curl -fsS "https://app.vnrobo.com/downloads/$file" -o "$file"
   mkdir -p checked/examples checked/tests
   base=https://raw.githubusercontent.com/VnRobo/vnrobo-agent/20aac10ba8674e09beeb435fcdccba1bd40d1795
   curl -fsS "$base/examples/ros2_heartbeat.py" -o checked/examples/ros2_heartbeat.py
   curl -fsS "$base/tests/ros2_loopback.py" -o checked/tests/ros2_loopback.py
-  printf '%s  %s\n' 3e1f5704e73c88c044a3ea017efa6899d1a9a3fad89ff854b35c52e9aa14749c checked/examples/ros2_heartbeat.py | sha256sum -c -
-  printf '%s  %s\n' 9a66a1a87ee64cc82729419ad0d27d79c6a892d41f06c5b8a5abbb7d0e2eeae5 checked/tests/ros2_loopback.py | sha256sum -c -
+  cat > SHA256SUMS <<'HASHES'
+9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4  vnrobo_agent-0.1.2-py3-none-any.whl
+3e1f5704e73c88c044a3ea017efa6899d1a9a3fad89ff854b35c52e9aa14749c  checked/examples/ros2_heartbeat.py
+9a66a1a87ee64cc82729419ad0d27d79c6a892d41f06c5b8a5abbb7d0e2eeae5  checked/tests/ros2_loopback.py
+HASHES
+  sha256sum -c SHA256SUMS
   source /opt/ros/humble/setup.bash
   python3 -m venv --system-site-packages .venv
   .venv/bin/python -m pip install ./vnrobo_agent-0.1.2-py3-none-any.whl
-  ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=104 .venv/bin/python tests/ros2_loopback.py -v
   ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=104 .venv/bin/python checked/tests/ros2_loopback.py -v
 )
 ```
 
-Expect three tests for the ZIP and six for the updated sender, each group ending in `OK`. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
+Check for three successful file checks, then `Ran 6 tests` and `OK` before connecting. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
 
-Gói ZIP chạy ba kiểm thử, chương trình gửi mới chạy sáu kiểm thử. Mỗi nhóm phải kết thúc bằng `OK`. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
+Chỉ kết nối khi cả ba tệp đều khớp SHA-256 và bạn thấy `Ran 6 tests` rồi `OK`. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
 
 ## Connect a test robot · Kết nối robot thử nghiệm
 
@@ -173,9 +174,9 @@ Gói ZIP chạy ba kiểm thử, chương trình gửi mới chạy sáu kiểm 
 
 **Bước này ghi dữ liệu lên Fleet.** [Thêm robot thử nghiệm](https://app.vnrobo.com/onboarding/robot) và dừng các tiến trình khác đang gửi cho ID đó. Heartbeat đầu tiên chuyển robot sang trực tuyến và thay thế số đo gần nhất. Chạy khối lệnh dưới đây trong thư mục ban đầu, nơi có `fleet-test`. Lệnh nạp lại ROS vì bài thử chạy trong shell con. Nhập ID hoặc URL đầy đủ của trang robot, sau đó nhập Device Token tại lời nhắc ẩn.
 
-**Updating an existing installation?** Run the trial above in a new directory first. The connection command uses the verified sender in `checked/`. The sender inside the ZIP has no source check.
+**Updating an existing installation?** Run the trial above in a new directory first. The connection command uses the verified sender in `checked/`.
 
-**Đã cài trước đây?** Chạy lại bài thử trên trong thư mục mới. Lệnh kết nối dùng chương trình đã xác minh trong `checked/`. Bản nằm trong ZIP chưa kiểm tra nguồn pin.
+**Đã cài trước đây?** Chạy lại bài thử trên trong thư mục mới. Lệnh kết nối dùng chương trình đã xác minh trong `checked/`.
 
 **Which battery?** The CSV recorder's `--topic` setting does not carry over. Check `ros2 topic info /battery` in your ROS shell. Use a dedicated `sensor_msgs/msg/BatteryState` topic with one publisher for this robot. If you recorded `--topic /amr_02/battery`, change the line below to `battery_topic=/amr_02/battery` before running. Keep the default only if `/battery` belongs to this robot.
 
