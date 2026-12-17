@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-
 SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "local_trial.py"
 
 
@@ -18,7 +17,7 @@ class OfflineAnalysis(unittest.TestCase):
             path.write_bytes(data)
             return subprocess.run(
                 [sys.executable, "-I", "-S", str(SCRIPT), "--analyze", str(path), *extra],
-                cwd=tmp, capture_output=True, encoding="utf-8", timeout=10,
+                check=False, cwd=tmp, capture_output=True, encoding="utf-8", timeout=10,
             )
 
     def test_standalone_summary(self):
