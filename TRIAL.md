@@ -197,13 +197,13 @@ Dùng Ubuntu 22.04 với ROS 2 Humble, Python 3.10, python3-venv, curl, sensor_m
   file=vnrobo_agent-0.1.2-py3-none-any.whl
   curl -fsS "https://app.vnrobo.com/downloads/$file" -o "$file"
   mkdir -p checked/examples checked/tests
-  base=https://raw.githubusercontent.com/VnRobo/vnrobo-agent/20aac10ba8674e09beeb435fcdccba1bd40d1795
+  base=https://raw.githubusercontent.com/VnRobo/vnrobo-agent/73bf601c90cf4c46e07986c0aa4c46efa1fec0ad
   curl -fsS "$base/examples/ros2_heartbeat.py" -o checked/examples/ros2_heartbeat.py
   curl -fsS "$base/tests/ros2_loopback.py" -o checked/tests/ros2_loopback.py
   cat > SHA256SUMS <<'HASHES'
 9ece2286c500f144629ccb0f6949b297e2b3ae65d7c7bbe21af5a8177d459ca4  vnrobo_agent-0.1.2-py3-none-any.whl
-3e1f5704e73c88c044a3ea017efa6899d1a9a3fad89ff854b35c52e9aa14749c  checked/examples/ros2_heartbeat.py
-9a66a1a87ee64cc82729419ad0d27d79c6a892d41f06c5b8a5abbb7d0e2eeae5  checked/tests/ros2_loopback.py
+4adad31f5f2a21841f16ca61f8143fe47f02a8904bfbe3d769c18a648b0e8fb4  checked/examples/ros2_heartbeat.py
+e5994e0e3393ca046bfbc7c5535ce4ebbadcc62665ece99abeeebd2a47b209c7  checked/tests/ros2_loopback.py
 HASHES
   sha256sum -c SHA256SUMS
   source /opt/ros/humble/setup.bash
@@ -213,9 +213,13 @@ HASHES
 )
 ```
 
-Check for three successful file checks, then `Ran 6 tests` and `OK` before connecting. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
+Check for three successful file checks, then `Ran 8 tests` and `OK` before connecting. The receiver deliberately leaves the first heartbeat unconfirmed. The battery test checks that an old reading disappears and a fresh reading restores it.
 
-Chỉ kết nối khi cả ba tệp đều khớp SHA-256 và bạn thấy `Ran 6 tests` rồi `OK`. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
+Chỉ kết nối khi cả ba tệp đều khớp SHA-256 và bạn thấy `Ran 8 tests` rồi `OK`. Máy nhận chủ động bỏ qua xác nhận đầu tiên nên có cảnh báo. Bài thử pin kiểm tra số đo cũ biến mất và số đo mới xuất hiện trở lại.
+
+**Check the order of battery readings.** If 9% arrives first and an older 75% reading arrives next, Fleet should receive 9%. The sender ignores repeated or decreasing positive timestamps, even across heartbeats. A zero timestamp uses arrival order. If the sensor clock jumps backwards, check clock synchronization and restart the sender once the clock is correct.
+
+**Kiểm tra thứ tự số đo pin.** Nếu robot vừa báo 9% rồi gói 75% cũ hơn mới tới, Fleet phải nhận 9%. Bộ gửi bỏ qua dấu thời gian dương trùng hoặc lùi, kể cả sau khi gửi heartbeat. Dấu thời gian bằng 0 dùng thứ tự nhận. Nếu đồng hồ cảm biến chạy lùi, hãy kiểm tra đồng bộ giờ rồi khởi động lại bộ gửi khi giờ đã đúng.
 
 ## Connect a test robot · Kết nối robot thử nghiệm
 
@@ -238,7 +242,7 @@ Chỉ kết nối khi cả ba tệp đều khớp SHA-256 và bạn thấy `Ran 
   unset VNROBO_DEVICE_TOKEN VNROBO_ORG_ID VNROBO_ROBOT_ID
   cd fleet-test || exit 1
   sha256sum -c SHA256SUMS || exit 1
-  printf '%s  %s\n' 3e1f5704e73c88c044a3ea017efa6899d1a9a3fad89ff854b35c52e9aa14749c checked/examples/ros2_heartbeat.py | sha256sum -c - || exit 1
+  printf '%s  %s\n' 4adad31f5f2a21841f16ca61f8143fe47f02a8904bfbe3d769c18a648b0e8fb4 checked/examples/ros2_heartbeat.py | sha256sum -c - || exit 1
   source /opt/ros/humble/setup.bash || exit 1
   battery_topic=/battery
   if ! [[ $battery_topic =~ ^(/[a-zA-Z_][a-zA-Z0-9_]*)+$ ]]; then

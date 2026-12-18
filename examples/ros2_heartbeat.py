@@ -36,6 +36,7 @@ class VnRoboHeartbeatNode(Node):
         self.battery_sample = None
         self.fix = None
         self.max_age_ns = interval * 1_000_000_000
+        self.last_battery_stamp = 0
         self.battery_source = None
         self.battery_labels = None
         self.battery_blocked = False
@@ -74,21 +75,32 @@ class VnRoboHeartbeatNode(Node):
         return True
 
     def _on_battery(self, msg):
+        if not self._single_publisher():
+            return
+        if msg.present:
+            labels = (msg.serial_number, msg.location, msg.header.frame_id)
+            if self.battery_labels is not None and self.battery_labels != labels:
+                self._block_battery()
+                return
+            self.battery_labels = labels
+
+        stamp = msg.header.stamp
+        measured = stamp.sec * 1_000_000_000 + stamp.nanosec
+        received = self.get_clock().now().nanoseconds
+        if measured < 0 or measured > received:
+            self.battery_sample = None
+            return
+        if measured:
+            # Keep ordering across sends and empty slots. A delayed sample
+            # cannot replace a newer reading or resurrect a removed pack.
+            if measured <= self.last_battery_stamp:
+                return
+            self.last_battery_stamp = measured
+
+        # Drivers without a timestamp still use arrival order and receipt age.
         self.battery_sample = None
-        if not self._single_publisher() or not msg.present:
-            return
-        labels = (msg.serial_number, msg.location, msg.header.frame_id)
-        if self.battery_labels is not None and self.battery_labels != labels:
-            self._block_battery()
-            return
-        self.battery_labels = labels
-        if 0 <= msg.percentage <= 1:
-            stamp = msg.header.stamp
-            measured = stamp.sec * 1_000_000_000 + stamp.nanosec
-            received = self.get_clock().now().nanoseconds
-            # Some drivers leave the stamp at zero. Bound those by receipt time.
-            if 0 <= measured <= received:
-                self.battery_sample = (measured or received, msg.percentage * 100.0)
+        if msg.present and 0 <= msg.percentage <= 1:
+            self.battery_sample = (measured or received, msg.percentage * 100.0)
 
     def _on_fix(self, msg):
         # A map-frame PoseStamped is not a WGS 84 fix. Invalid fixes also
